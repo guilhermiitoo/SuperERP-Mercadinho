@@ -1,0 +1,81 @@
+# SuperERP Mercadinho
+
+Aplicativo de caixa local para um mercadinho com **uma instalação e uma gaveta de dinheiro**. Electron + React + TypeScript + SQLite. Funciona sem internet depois de instalado.
+
+A versão 0.1 registra pagamentos conferidos manualmente e imprime **comprovantes não fiscais**. Não cobra na maquininha, não confirma Pix, não emite NFC-e e não estorna valores na adquirente.
+
+## O que está implementado
+
+- Cadastro de produtos, códigos de barras com zeros à esquerda, UN/KG, custo opcional, mínimos e inativação.
+- Caixa com busca/leitor USB em modo teclado, peso digitado, descontos, rascunho persistente, suspensão e retomada.
+- Dinheiro, Pix manual, débito e crédito externos; pagamentos divididos e troco somente em dinheiro.
+- Venda atômica e idempotente; cópia histórica de itens, preços e custos; estoque e dinheiro gravados juntos.
+- Abertura, reforço, sangria e fechamento com contagem antes da diferença.
+- Entradas por embalagem, fornecedor opcional, perdas e inventário com conferência do saldo.
+- Histórico, filtros, devoluções parciais/totais, reembolso manual e escolha entre estoque e descarte.
+- Proprietário, gerente e operador; senhas com scrypt; chave individual de recuperação; auditoria.
+- Configuração de nome, logo, cor, fuso, impressão 58/80 mm, vias e impressão automática opcional.
+- Prévia, impressão pelas impressoras do sistema e PDF de venda, devolução e fechamento.
+- Backup SQLite consistente, cópia diária, destino externo, retenção e restauração controlada.
+- Importação CSV com mapeamento/prévia/criar/atualizar e exportações.
+- Relatórios de vendas, descontos, devoluções, pagamentos, reposição, movimentos, diferenças e margem bruta estimada.
+
+## Executar no computador de desenvolvimento
+
+Instale Node.js 24 e Git. No PowerShell, em uma pasta onde deseja guardar o projeto:
+
+```powershell
+git clone https://github.com/guilhermiitoo/SuperERP-Mercadinho.git
+cd SuperERP-Mercadinho
+git switch codex/mercadinho-local
+npm ci
+npm run dev
+```
+
+O repositório é privado: o Git pode pedir seu acesso ao GitHub. A primeira instalação de dependências requer internet. O aplicativo pronto opera localmente, sem CDN ou fontes remotas.
+
+Crie seu estabelecimento e senha na primeira abertura. **Anote a chave de recuperação** exibida uma única vez. O ambiente real começa sem produtos fictícios.
+
+## Experimentar a demonstração
+
+Na tela de entrada, use **Experimentar demonstração separada**, ou execute:
+
+```powershell
+npm run demo
+```
+
+Crie também uma conta própria na demonstração; não há senha administrativa pública. Ela traz oito produtos com saldos fictícios, em outro banco e perfil. Na tela de entrada da demonstração, use **Voltar ao ambiente real**.
+
+## Validar e gerar instalador
+
+```powershell
+npm run build
+npm test
+npm run test:ui
+npm run dist:win
+```
+
+O instalador NSIS é gerado em `release/`. `test:ui` abre o Electron, percorre o caixa e salva capturas em `test-results/`. Consulte [a situação exata das verificações](docs/TESTES.md): build/teste em Linux não equivale à homologação de instalação no Windows nem ao teste de impressora física.
+
+O workflow `Verificar aplicativo` executa testes e prepara um artefato Windows no GitHub Actions, se Actions estiver habilitado no repositório. Não pressupõe uma execução bem-sucedida antes de seu resultado.
+
+## Dados e uso
+
+No Windows: `%APPDATA%\supererp-mercadinho\data\mercadinho.sqlite`. Demonstração: perfil com sufixo `-demo`. O local pode variar conforme o nome do aplicativo resolvido pelo Electron; o código usa `app.getPath('userData')`. Backups locais ficam em `data\backups`. Instalação e dados são separados.
+
+Não coloque o banco ativo na rede, OneDrive ou outra pasta sincronizada. Atualização/desinstalação não apaga deliberadamente os dados. O arquivo local não é criptografado; proteja a conta e o disco do computador. Uma pessoa com controle administrativo do computador pode alterar arquivos.
+
+## Documentação
+
+- [Plano e escopo](docs/PLANO.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+- [Regras de negócio](docs/REGRAS-DE-NEGOCIO.md)
+- [Instalação](docs/INSTALACAO.md)
+- [Manual do operador](docs/MANUAL-DO-OPERADOR.md)
+- [Backup e restauração](docs/BACKUP-E-RESTAURACAO.md)
+- [Impressoras](docs/IMPRESSORAS.md)
+- [Testes e limitações](docs/TESTES.md)
+- [Segunda etapa](docs/SEGUNDA-ETAPA.md)
+- [Equipamentos](docs/EQUIPAMENTOS.md)
+
+Esta é uma primeira versão para avaliação em demonstração e homologação. A integração fiscal e a validação com equipamentos reais permanecem pendentes.

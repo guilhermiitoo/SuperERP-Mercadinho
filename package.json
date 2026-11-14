@@ -1,0 +1,67 @@
+{
+  "name": "supererp-mercadinho",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Caixa local e gestão para pequenos mercados",
+  "author": "SuperERP",
+  "license": "UNLICENSED",
+  "main": "dist/electron/main.cjs",
+  "scripts": {
+    "dev": "npm run build && electron .",
+    "demo": "npm run build && electron . --demo",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:ui": "node scripts/smoke.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:linux": "npm run build && electron-builder --linux dir"
+  },
+  "dependencies": {
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/user-event": "^14.6.10",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "45.3.2",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.27.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "build": {
+    "appId": "br.com.supererp.mercadinho",
+    "productName": "SuperERP Mercadinho",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": "dir",
+      "icon": "build/icon.png"
+    }
+  }
+}
