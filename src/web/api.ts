@@ -14,7 +14,9 @@ import { seedTestData } from "./seed";
 import { busy, showTestPanel } from "./panel";
 
 const MODE_KEY = "supererp-modo";
-export const demo = localStorage.getItem(MODE_KEY) === "demo";
+// Na primeira visita abre a demonstração, já com dados de teste. O ambiente
+// real (vazio) fica em "Voltar ao ambiente real", na tela de login.
+export const demo = (localStorage.getItem(MODE_KEY) ?? "demo") === "demo";
 export const storageKey = demo ? "demonstracao" : "real";
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;

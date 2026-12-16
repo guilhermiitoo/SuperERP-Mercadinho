@@ -25,7 +25,8 @@ publicado no GitHub Pages — gerado, não editar à mão).
 
 ## Ambiente de demonstração com dados de teste
 
-Na tela de entrada, **Experimentar demonstração separada** cria automaticamente (`src/web/seed.ts`):
+Na **primeira visita** a versão web já abre a demonstração e cria automaticamente (`src/web/seed.ts`).
+O ambiente real, vazio, fica em **Voltar ao ambiente real**, na tela de login. A demonstração tem:
 
 - "Mercadinho Teste" com 4 usuários: `dono` / `mercado123` (proprietário), `gerente` / `gerente123`,
   `joao` / `caixa1234` e `ana` / `caixa1234` (operadores);

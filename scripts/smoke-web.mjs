@@ -47,7 +47,8 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("dialog", (d) => d.accept());
   await page.goto(base);
-  await page.getByText("Experimentar demonstração separada").click();
+  // A primeira visita já abre a demonstração com os dados de teste.
+  await page.getByText("Voltar ao ambiente real").waitFor({ timeout: 60_000 });
   const login = async (user, password) => {
     await page.getByLabel("Seu login").waitFor({ timeout: 60_000 });
     await page.getByLabel("Seu login").fill(user);
