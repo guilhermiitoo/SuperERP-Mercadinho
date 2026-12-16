@@ -62,7 +62,12 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "JN Comercial - Caixa",
+      "uninstallDisplayName": "JN Comercial - Caixa",
+      "artifactName": "Instalar-JN-Comercial-Caixa-${version}.${ext}",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
     },
     "linux": {
       "target": "dir",

@@ -87,7 +87,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #8fcec3;
+  outline: 3px solid color-mix(in srgb, var(--primary) 45%, white);
   outline-offset: 2px;
 }
 h1,

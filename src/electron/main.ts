@@ -1,6 +1,14 @@
-import { app, BrowserWindow, ipcMain, dialog, session } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  session,
+  protocol,
+} from "electron";
+import { readFile } from "node:fs/promises";
+import { extname, normalize, sep } from "node:path";
 import { join, dirname } from "node:path";
-import { pathToFileURL } from "node:url";
 import {
   writeFileSync,
   mkdirSync,
@@ -17,11 +25,13 @@ import { schemas, type Command } from "../shared/contracts";
 import { receiptHTML } from "../core/receipts";
 import { exportCSV } from "../core/csv";
 import { exportRows } from "../core/exports";
+import { seedTestData } from "../web/seed";
 const demo = process.argv.includes("--demo");
 // Separate profiles also isolate browser storage and single-instance locks.
-if (process.env.SUPERERP_TEST_DATA && !app.isPackaged)
+if (process.env.SUPERERP_TEST_DATA && !app.isPackaged) {
   app.setPath("userData", process.env.SUPERERP_TEST_DATA);
-else if (demo) app.setPath("userData", app.getPath("userData") + "-demo");
+  app.setPath("documents", join(process.env.SUPERERP_TEST_DATA, "Documentos"));
+} else if (demo) app.setPath("userData", app.getPath("userData") + "-demo");
 mkdirSync(app.getPath("userData"), { recursive: true });
 function logTechnical(command: string, error: unknown) {
   try {
@@ -42,6 +52,37 @@ function logTechnical(command: string, error: unknown) {
     /* A log failure must not block a sale. */
   }
 }
+// As telas são entregues pelo próprio programa (app://caixa/...), lendo os
+// arquivos pelo processo principal. Assim não dependemos de file://, que o
+// Windows bloqueia quando o programa está num pendrive ou unidade de rede.
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true } },
+]);
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+};
+function serveRenderer() {
+  const root = normalize(join(__dirname, "../renderer"));
+  protocol.handle("app", async (request) => {
+    const url = new URL(request.url);
+    const file = normalize(join(root, decodeURIComponent(url.pathname)));
+    if (url.host !== "caixa" || (file !== root && !file.startsWith(root + sep)))
+      return new Response("Não encontrado", { status: 404 });
+    try {
+      const body = await readFile(file);
+      return new Response(body, {
+        headers: {
+          "content-type": TYPES[extname(file)] ?? "application/octet-stream",
+        },
+      });
+    } catch {
+      return new Response("Não encontrado", { status: 404 });
+    }
+  });
+}
 const locked = app.requestSingleInstanceLock();
 let window: BrowserWindow;
 let service: Service;
@@ -55,6 +96,20 @@ else
       const path = join(app.getPath("userData"), "data", "mercadinho.sqlite");
       service = new Service(await openDatabase(path), demo);
       service.applyBrandDefaults();
+      // Demonstração já nasce com os dados de teste (os mesmos da versão web).
+      if (demo && !service.setting("business")) seedTestData(service);
+      // Pasta de cópias visível, em Documentos, criada automaticamente.
+      // O proprietário pode trocar por um pendrive em Configurações.
+      if (!service.setting("externalFolder")) {
+        const folder = join(
+          app.getPath("documents"),
+          "JN Comercial",
+          demo ? "Backups da demonstração" : "Backups",
+        );
+        mkdirSync(folder, { recursive: true });
+        service.set("externalFolder", folder);
+      }
+      service.set("dataFile", path);
       backups = new Backups(service, path);
       if (
         service.setting("appVersion") &&
@@ -74,8 +129,8 @@ else
         (_wc, _perm, callback) => callback(false),
       );
       session.defaultSession.setPermissionCheckHandler(() => false);
-      const index = join(__dirname, "../renderer/index.html");
-      const expected = pathToFileURL(index).href;
+      serveRenderer();
+      const expected = "app://caixa/index.html";
       window = new BrowserWindow({
         width: 1366,
         height: 820,
@@ -125,10 +180,12 @@ else
         queue = task.catch(() => {});
         return task;
       });
-      await window.loadFile(index);
+      await window.loadURL(expected);
+      // A cada minuto: cópia do dia e cópia a cada 2 horas se houve movimento.
       timer = setInterval(() => {
         queue = queue
           .then(() => backups.daily())
+          .then(() => backups.periodic(2))
           .catch(() =>
             service.set(
               "backupWarning",
@@ -137,9 +194,16 @@ else
           );
       }, 60_000);
     } catch (e) {
+      const message =
+        e instanceof Error ? e.message : "Falha no banco de dados.";
+      // Fora do disco C: (pendrive, unidade de rede), o Windows pode bloquear a tela.
+      const network = !/^c:/i.test(app.getAppPath());
       dialog.showErrorBox(
         "Não foi possível abrir o SuperERP",
-        e instanceof Error ? e.message : "Falha no banco de dados.",
+        message +
+          (/ERR_FAILED|ERR_FILE/.test(message) || network
+            ? "\n\nO programa precisa estar no disco do computador (C:). Instale pelo instalador ou copie a pasta para o C: e abra de lá — não abra de pendrive nem de unidade de rede."
+            : ""),
       );
       app.quit();
     }
@@ -156,10 +220,13 @@ app.on("before-quit", (event) => {
   clearInterval(timer);
   if (!quitting) {
     event.preventDefault();
-    queue.finally(() => {
-      quitting = true;
-      app.quit();
-    });
+    // Antes de sair: termina o que está em andamento e faz a cópia de fechamento.
+    queue
+      .finally(() => backups?.onExit().catch(() => {}))
+      .finally(() => {
+        quitting = true;
+        app.quit();
+      });
   }
 });
 app.on("will-quit", () => {
@@ -232,7 +299,17 @@ async function dispatch(command: Command, p: any): Promise<any> {
     service.audit("export", p.kind, { rows: rows.length });
     return { count: rows.length };
   }
-  return service.call(command, p);
+  const result = service.call(command, p);
+  if (command === "closeCash")
+    await backups
+      .create("fechamento-de-caixa")
+      .catch(() =>
+        service.set(
+          "backupWarning",
+          "Caixa fechado, mas a cópia automática falhou. Faça um backup manual.",
+        ),
+      );
+  return result;
 }
 async function printReceipt(p: {
   kind: string;

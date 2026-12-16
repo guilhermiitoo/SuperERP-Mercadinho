@@ -84,7 +84,7 @@ export class Service {
       copies: 1,
       autoPrint: false,
       logo: BRAND_LOGO,
-      retention: 14,
+      retention: 60,
     });
   }
   /**
@@ -236,6 +236,7 @@ export class Service {
       backup: this.setting("backupStatus"),
       backupWarning: this.setting("backupWarning", ""),
       externalFolder: this.setting("externalFolder", ""),
+      dataFile: this.setting("dataFile", ""),
     };
   }
   sale(id: string) {

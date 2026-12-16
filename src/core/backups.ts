@@ -72,6 +72,33 @@ export class Backups {
         /* next backup retries retention */
       }
   }
+  /** Data (ISO) da última alteração de dados; entradas e backups não contam. */
+  lastChange(): string | null {
+    return (
+      this.service.get(
+        "SELECT MAX(created) AS t FROM audit WHERE action NOT IN ('login','backup.create','backup.destination')",
+      )?.t ?? null
+    );
+  }
+  /** Houve movimento desde a última cópia? */
+  pending() {
+    const s = this.service;
+    if (!s.setting("business")) return false;
+    const last = s.setting("backupStatus")?.local;
+    const change = this.lastChange();
+    return !!change && (!last || change > last);
+  }
+  /** Cópia automática com o programa aberto: a cada `hours` horas, se houve movimento. */
+  async periodic(hours = 2, now = Date.now()) {
+    const last = this.service.setting("backupStatus")?.local;
+    if (!this.pending()) return;
+    if (last && now - Date.parse(last) < hours * 3600_000) return;
+    return this.create("automatico");
+  }
+  /** Cópia ao fechar o programa, se houve movimento desde a última. */
+  async onExit() {
+    if (this.pending()) return this.create("ao-fechar");
+  }
   async daily() {
     const s = this.service;
     if (!s.setting("business")) return;

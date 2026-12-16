@@ -203,10 +203,18 @@ export function Settings({
           <h2>
             <Database size={20} /> Backup e restauração
           </h2>
-          <p>
-            O banco fica neste computador. Mantenha também uma cópia em pendrive
-            ou outro disco.
-          </p>
+          {data.dataFile ? (
+            <p>
+              Cada venda é gravada na hora, neste computador. As cópias de
+              segurança são automáticas: ao abrir o programa, a cada 2 horas com
+              movimento, a cada fechamento de caixa e ao fechar o programa.
+            </p>
+          ) : (
+            <p>
+              Na versão do navegador os dados ficam só neste navegador. Faça
+              backup com frequência: o arquivo vai para a pasta Downloads.
+            </p>
+          )}
           <div className="backup-status">
             <Badge tone={data.backup?.local ? "green" : "amber"}>
               {data.backup?.local
@@ -229,10 +237,15 @@ export function Settings({
                   })
                 : "Pendente"}
             </p>
-            <p className="path">
-              Destino:{" "}
-              {data.externalFolder || "Nenhum destino externo configurado"}
-            </p>
+            {data.dataFile && (
+              <p className="path">Banco de dados: {data.dataFile}</p>
+            )}
+            {data.dataFile && (
+              <p className="path">
+                Pasta das cópias:{" "}
+                {data.externalFolder || "Nenhuma pasta configurada"}
+              </p>
+            )}
             {data.backup?.externalError && (
               <div className="alert warning">{data.backup.externalError}</div>
             )}
@@ -290,9 +303,9 @@ export function Settings({
                 </button>
               </div>
               <p className="muted">
-                Salve as configurações para aplicar a retenção. Cópia diária
-                enquanto o aplicativo está aberto; cópia pendente ao iniciar.
-                Restauração exige caixa fechado.
+                A retenção é o número de cópias guardadas em cada pasta; salve
+                as configurações para aplicar. Para guardar também num pendrive,
+                use “Escolher destino”. Restaurar exige caixa fechado.
               </p>
             </>
           )}
