@@ -20,7 +20,7 @@ No GitHub Pages: em **Settings → Pages**, escolha **Deploy from a branch**, o 
 `/ (root)`. O endereço fica `https://guilhermiitoo.github.io/SuperERP-Mercadinho/legado/gestao-mmt/`.
 O arquivo `.nojekyll` na raiz faz o GitHub publicar os arquivos como estão, sem processá-los.
 
-A página Ele carrega bibliotecas de CDN (Tailwind, Lucide e
+A página carrega bibliotecas de CDN (Tailwind, Lucide e
 outras), então precisa de internet, e guarda os dados apenas no `localStorage` do navegador.
 
 ## Atenção
