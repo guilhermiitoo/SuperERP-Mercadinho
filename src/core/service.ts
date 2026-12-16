@@ -13,6 +13,7 @@ import {
 import { calculate, payments, returnedValue, productAmount } from "./math";
 import { transaction } from "./schema";
 import { parseImport } from "./csv";
+import { BRAND, BRAND_LOGO, LEGACY_COLOR } from "../shared/brand";
 const now = () => new Date().toISOString();
 const uuid = () => globalThis.crypto.randomUUID();
 export class Service {
@@ -76,15 +77,33 @@ export class Service {
     return this.setting("business", {
       name: "Meu Mercadinho",
       timezone: "America/Manaus",
-      color: "#087f72",
+      color: BRAND.primary,
       printer: "",
       paper: "80",
       margin: 3,
       copies: 1,
       autoPrint: false,
-      logo: "",
+      logo: BRAND_LOGO,
       retention: 14,
     });
+  }
+  /**
+   * Aplica a identidade da JN Comercial uma única vez em instalações que já
+   * existiam: troca o verde padrão antigo pela cor da marca e coloca a logo se
+   * não houver nenhuma. Escolhas feitas depois disso pelo proprietário valem.
+   */
+  applyBrandDefaults() {
+    const stored = this.setting("business");
+    if (!stored || this.setting("brandVersion") === 1) return false;
+    transaction(this.db, () => {
+      this.set("business", {
+        ...stored,
+        color: stored.color === LEGACY_COLOR ? BRAND.primary : stored.color,
+        logo: stored.logo || BRAND_LOGO,
+      });
+      this.set("brandVersion", 1);
+    });
+    return true;
   }
   products(): Product[] {
     return this.all(
@@ -296,6 +315,7 @@ export class Service {
           timezone: p.timezone,
         });
         this.set("demo", this.demo);
+        this.set("brandVersion", 1);
         const recovery = randomHex(24);
         this.set("recovery", hash(recovery));
         this.audit("setup", id);

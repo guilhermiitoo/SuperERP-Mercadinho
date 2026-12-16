@@ -157,3 +157,29 @@ test("adaptador: transação desfaz tudo em caso de erro", () => {
   });
   assert.ok(db.changes() > before);
 });
+
+test("marca JN: atualiza instalações antigas uma única vez", async () => {
+  const { BRAND, BRAND_LOGO, LEGACY_COLOR } =
+    await import("../src/shared/brand");
+  const s = new Service(fresh(), false);
+  s.call("setup", {
+    name: "Loja",
+    login: "dono",
+    password: "12345678",
+    timezone: "America/Sao_Paulo",
+  });
+  // Nova instalação já nasce com a marca.
+  assert.equal(s.settings().color, BRAND.primary);
+  assert.equal(s.settings().logo, BRAND_LOGO);
+  // Simula instalação antiga: verde padrão, sem logo e sem marcação de versão.
+  s.set("business", { ...s.settings(), color: LEGACY_COLOR, logo: "" });
+  s.db.prepare("DELETE FROM settings WHERE key='brandVersion'").run();
+  assert.equal(s.applyBrandDefaults(), true);
+  assert.equal(s.settings().color, BRAND.primary);
+  assert.equal(s.settings().logo, BRAND_LOGO);
+  // Depois disso, a escolha do proprietário é respeitada.
+  s.set("business", { ...s.settings(), color: "#123456", logo: "" });
+  assert.equal(s.applyBrandDefaults(), false);
+  assert.equal(s.settings().color, "#123456");
+  assert.equal(s.settings().logo, "");
+});

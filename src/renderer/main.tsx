@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ShoppingBag,
   LayoutGrid,
   Package,
   Boxes,
@@ -32,7 +31,28 @@ import {
   Badge,
 } from "./ui";
 import { money } from "../shared/contracts";
+import { BRAND, BRAND_LOGO } from "../shared/brand";
 import "./styles.css";
+
+/** Marca da loja: logo + nome. Usa a logo das Configurações, se houver. */
+function Brand({
+  logo,
+  size = "sidebar",
+}: {
+  logo?: string;
+  size?: "sidebar" | "auth";
+}) {
+  return (
+    <div className={"brand brand-" + size}>
+      <img src={logo || BRAND_LOGO} alt="" className="brand-logo" />
+      <div>
+        {BRAND.name}
+        <small>SUPERERP · CAIXA</small>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [status, setStatus] = useState<any>(null),
     [data, setData] = useState<any>(null),
@@ -59,8 +79,8 @@ function App() {
   if (!status)
     return (
       <div className="boot">
-        <ShoppingBag size={40} />
-        <h1>SuperERP</h1>
+        <img src={BRAND_LOGO} alt="" className="boot-logo" />
+        <h1>{BRAND.name}</h1>
         <p>Preparando seu balcão…</p>
         <ErrorBox text={task.error} />
       </div>
@@ -82,22 +102,7 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <span>
-            {data.settings.logo ? (
-              <img
-                src={data.settings.logo}
-                alt="Logo do estabelecimento"
-                style={{ width: 32, height: 32, objectFit: "contain" }}
-              />
-            ) : (
-              <ShoppingBag size={24} />
-            )}
-          </span>
-          <div>
-            SuperERP<small>MERCADINHO</small>
-          </div>
-        </div>
+        <Brand logo={data.settings.logo} />
         <div className="store-label">
           SEU ESTABELECIMENTO<strong>{data.settings.name}</strong>
         </div>
@@ -344,14 +349,7 @@ function Auth({
   return (
     <div className="auth-layout">
       <section className="auth-story">
-        <div className="brand">
-          <span>
-            <ShoppingBag size={26} />
-          </span>
-          <div>
-            SuperERP<small>MERCADINHO</small>
-          </div>
-        </div>
+        <Brand size="auth" />
         <div>
           <span className="eyebrow">SIMPLES NO BALCÃO. CERTO NOS NÚMEROS.</span>
           <h1>

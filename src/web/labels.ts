@@ -68,7 +68,7 @@ export function openLabels() {
   const withCode = products.filter((p) => p.barcode);
   const weighed = products.filter((p) => !p.barcode);
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>Etiquetas de teste — SuperERP Mercadinho</title>
+<title>Etiquetas de teste — JN Comercial</title>
 <style>
 @page { size: A4; margin: 10mm; }
 body { font-family: system-ui, sans-serif; color: #111; margin: 0; padding: 12px; }
@@ -84,7 +84,7 @@ h2 { font-size: 15px; margin: 18px 0 6px; break-before: page; }
 table { border-collapse: collapse; width: 100%; font-size: 12px; }
 th, td { border-bottom: 1px solid #ccc; padding: 4px; text-align: left; }
 </style></head><body>
-<h1>Etiquetas de teste — SuperERP Mercadinho</h1>
+<h1>Etiquetas de teste — JN Comercial</h1>
 <p class="note">Produtos fictícios do ambiente de demonstração. Imprima, abra o caixa e passe o leitor nos códigos
 (ou digite os números e aperte Enter). Alguns produtos estão de propósito com estoque zerado ou inativos,
 para testar os avisos do caixa.</p>

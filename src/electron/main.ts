@@ -54,6 +54,7 @@ else
     try {
       const path = join(app.getPath("userData"), "data", "mercadinho.sqlite");
       service = new Service(await openDatabase(path), demo);
+      service.applyBrandDefaults();
       backups = new Backups(service, path);
       if (
         service.setting("appVersion") &&
@@ -81,7 +82,7 @@ else
         minWidth: 1024,
         minHeight: 700,
         backgroundColor: "#f5f7f9",
-        title: demo ? "SuperERP • Demonstração" : "SuperERP Mercadinho",
+        title: demo ? "JN Comercial • Demonstração" : "JN Comercial • Caixa",
         icon: join(__dirname, "../icon.png"),
         webPreferences: {
           preload: join(__dirname, "preload.cjs"),

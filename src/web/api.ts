@@ -40,6 +40,7 @@ const ready = (async () => {
     throw Error("Dados criados por uma versão mais nova do SuperERP.");
   if (version < VERSION) db.exec(SCHEMA);
   service = new Service(db, demo);
+  service.applyBrandDefaults();
   if (demo && !service.setting("business")) {
     busy("Criando dados de teste (30 dias de movimento)…");
     await new Promise((r) => setTimeout(r, 50));

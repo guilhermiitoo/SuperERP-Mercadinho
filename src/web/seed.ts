@@ -1,4 +1,5 @@
-// Dados de teste fictícios: um mercadinho com 30 dias de uso.
+// Dados de teste fictícios: a JN Comercial com 30 dias de uso (produtos,
+// vendas e pessoas inventados, só para experimentar o sistema).
 // Tudo passa pelas regras do sistema (service.call), como se alguém tivesse
 // operado o caixa de verdade. O relógio é simulado para espalhar o histórico.
 import type { Service } from "../core/service";
@@ -250,7 +251,7 @@ export function seedTestData(service: Service): SeedSummary {
     const demo = service.demo;
     service.demo = false;
     call("setup", {
-      name: "Mercadinho Teste",
+      name: "JN Comercial",
       login: "dono",
       password: "mercado123",
       timezone: TIMEZONE,

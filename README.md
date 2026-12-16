@@ -25,7 +25,7 @@ A versão 0.1 registra pagamentos conferidos manualmente e imprime **comprovante
 O mesmo sistema também roda no navegador, sem instalar nada:
 **https://guilhermiitoo.github.io/SuperERP-Mercadinho/app/**
 
-Na primeira visita ele já abre o "Mercadinho Teste", com 107 produtos e 30 dias
+Na primeira visita ele já abre o "JN Comercial" de teste, com 107 produtos e 30 dias
 de vendas fictícias (logins na tela de entrada). Na web os dados ficam no navegador: faça backup com
 frequência. Detalhes, diferenças e cuidados em [docs/VERSAO-WEB.md](docs/VERSAO-WEB.md).
 

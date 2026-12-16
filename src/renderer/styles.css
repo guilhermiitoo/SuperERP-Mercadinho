@@ -5,10 +5,15 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #182b3a;
+  color: var(--navy);
   background: #f4f6f8;
   font-synthesis: none;
-  --primary: #087f72;
+  --primary: #cf2a3b;
+  --navy: #1c3044;
+  /* Tons da cor da marca (seguem a cor escolhida em Configurações). */
+  --tint-soft: color-mix(in srgb, var(--primary) 5%, white);
+  --tint: color-mix(in srgb, var(--primary) 9%, white);
+  --tint-strong: color-mix(in srgb, var(--primary) 14%, white);
   --border: #e3e9ed;
   --muted: #71808c;
   --sidebar: 220px;
@@ -43,7 +48,7 @@ button {
     border-color 0.12s;
 }
 button:hover {
-  background: #edf5f3;
+  background: var(--tint);
   border-color: #a5c7c1;
 }
 button:disabled {
@@ -155,25 +160,39 @@ kbd {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 21px;
+  gap: 8px;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--primary);
+  text-transform: uppercase;
   font-weight: 800;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.2px;
+  line-height: 1.1;
 }
-.brand > span {
-  width: 40px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  background: var(--primary);
-  color: white;
-  border-radius: 11px;
+.brand-logo {
+  width: 50px;
+  height: auto;
+  flex: none;
+}
+.brand-auth {
+  font-size: 22px;
+}
+.brand-auth .brand-logo {
+  width: 84px;
+}
+.boot-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 8px;
 }
 .brand small {
   font-size: 8px;
   font-weight: 700;
-  letter-spacing: 3px;
+  letter-spacing: 2px;
+  display: block;
+  margin-top: 3px;
   color: #7c8b96;
+  text-transform: none;
 }
 .store-label {
   margin: 33px 8px 27px;
@@ -206,7 +225,7 @@ kbd {
 }
 .sidebar nav button.active {
   color: var(--primary);
-  background: #e8f4f0;
+  background: var(--tint);
   font-weight: 700;
 }
 .nav-dot {
@@ -251,7 +270,7 @@ kbd {
   height: 33px;
   width: 33px;
   border-radius: 50%;
-  background: #e8f1f0;
+  background: var(--tint);
   display: grid;
   place-items: center;
   color: var(--primary);
@@ -374,7 +393,7 @@ kbd {
 }
 .search-box:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px #e3f1ed;
+  box-shadow: 0 0 0 2px var(--tint-strong);
 }
 .search-box input {
   border: 0;
@@ -407,7 +426,7 @@ kbd {
   white-space: nowrap;
 }
 .categories button.selected {
-  background: #e6f3ef;
+  background: var(--tint);
   color: var(--primary);
 }
 .catalog-meta {
@@ -447,11 +466,11 @@ kbd {
 .product-symbol {
   width: 40px;
   height: 40px;
-  background: #f0f6f3;
+  background: var(--tint-soft);
   border-radius: 9px;
   display: grid;
   place-items: center;
-  color: #71a093;
+  color: color-mix(in srgb, var(--primary) 70%, white);
   margin-bottom: 12px;
 }
 .product-symbol.low {
@@ -487,7 +506,7 @@ kbd {
 .add-dot {
   width: 23px;
   height: 23px;
-  background: #e9f3f0;
+  background: var(--tint);
   color: var(--primary);
   border-radius: 6px;
   display: grid;
@@ -819,7 +838,7 @@ kbd {
 }
 .payment-total {
   padding: 18px;
-  background: #f0f7f4;
+  background: var(--tint-soft);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -901,7 +920,7 @@ kbd {
   margin-top: 12px;
 }
 .stat.accent {
-  background: #eaf4f0;
+  background: var(--tint);
   border-color: #d9eae4;
 }
 .stat.accent strong {
@@ -998,7 +1017,7 @@ td small {
 .bar {
   height: 4px;
   grid-column: 1/-1;
-  background: #eef3f1;
+  background: var(--tint);
   border-radius: 3px;
   overflow: hidden;
   margin-top: 3px;
@@ -1081,7 +1100,7 @@ details summary {
 }
 .auth-story {
   padding: 48px 55px;
-  background: #e7f1ed;
+  background: var(--tint);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1093,13 +1112,13 @@ details summary {
   font-size: 43px;
   line-height: 1.2;
   margin: 20px 0;
-  color: #214d44;
+  color: var(--navy);
   letter-spacing: -1.7px;
 }
 .auth-story p {
   max-width: 370px;
   font-size: 14px;
-  color: #6e887e;
+  color: #5d6b7a;
   line-height: 1.8;
 }
 .story-cards {
@@ -1112,7 +1131,7 @@ details summary {
   display: grid;
   grid-template-columns: 34px 1fr;
   gap: 4px 8px;
-  color: #618c7e;
+  color: #5d6b7a;
 }
 .story-cards svg {
   grid-row: span 2;
@@ -1120,7 +1139,7 @@ details summary {
 }
 .story-cards strong {
   font-size: 12px;
-  color: #41685c;
+  color: var(--navy);
 }
 .story-cards small {
   font-size: 11px;
@@ -1164,7 +1183,7 @@ details summary {
 }
 .recovery-key {
   display: block;
-  background: #f0f5f3;
+  background: var(--tint-soft);
   padding: 20px;
   overflow-wrap: anywhere;
   line-height: 1.9;
@@ -1275,6 +1294,9 @@ details summary {
   .offline,
   .user-menu > span:nth-child(2) {
     display: none;
+  }
+  .sidebar .brand-logo {
+    width: 48px;
   }
   .sidebar {
     padding: 20px 10px;
