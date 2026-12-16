@@ -174,6 +174,29 @@ const SUPPLIERS: Record<string, string> = {
   Pet: "Pet Atacado Amigo",
 };
 
+/** Produtos de teste com código interno e EAN-13 (iguais em toda instalação). */
+export function testCatalog() {
+  const leadingZero = new Set([3, 40, 77]);
+  let n = 0;
+  return Object.entries(CATALOG).flatMap(([category, items]) =>
+    items.map(([name, unit, price]) => {
+      n++;
+      const barcode =
+        unit === "KG"
+          ? ""
+          : leadingZero.has(n)
+            ? ean13("00" + String(4500000000 + n * 137).slice(-10))
+            : ean13(
+                "7891" +
+                  String(n * 7919)
+                    .padStart(8, "0")
+                    .slice(-8),
+              );
+      return { category, name, unit, price, code: String(1000 + n), barcode };
+    }),
+  );
+}
+
 export type SeedSummary = {
   products: number;
   sales: number;
@@ -266,54 +289,45 @@ export function seedTestData(service: Service): SeedSummary {
       weight: number;
     };
     const products: P[] = [];
-    let n = 0;
-    const leadingZero = new Set([3, 40, 77]);
-    for (const [category, items] of Object.entries(CATALOG))
-      for (const [name, unit, price] of items) {
-        n++;
-        const code = String(1000 + n);
-        const margin = 0.15 + rnd() * 0.3;
-        const barcode =
-          unit === "KG"
-            ? ""
-            : leadingZero.has(n)
-              ? ean13("00" + String(4500000000 + n * 137).slice(-10))
-              : ean13(
-                  "7891" +
-                    String(n * 7919)
-                      .padStart(8, "0")
-                      .slice(-8),
-                );
-        const minimum =
-          unit === "KG" ? between(3, 8) * 1000 : between(5, 12) * 1000;
-        const id = call("saveProduct", {
-          code,
-          barcode,
+    for (const {
+      category,
+      name,
+      unit,
+      price,
+      code,
+      barcode,
+    } of testCatalog()) {
+      const margin = 0.15 + rnd() * 0.3;
+      const minimum =
+        unit === "KG" ? between(3, 8) * 1000 : between(5, 12) * 1000;
+      const id = call("saveProduct", {
+        code,
+        barcode,
+        name,
+        category,
+        unit,
+        price,
+        cost: Math.round(price * (1 - margin)),
+        minimum,
+        active: true,
+      });
+      const initial =
+        unit === "KG" ? between(20, 45) * 1000 : between(35, 90) * 1000;
+      call("stock", {
+        productId: id,
+        kind: "initial",
+        quantity: initial,
+        reason: "Saldo inicial do cadastro",
+      });
+      // Itens do dia a dia saem mais.
+      const weight =
+        /Arroz|Feijão|Leite|Pão francês|Banana|Refrigerante|Ovos|Café|Açúcar|Tomate|Frango|Cerveja/.test(
           name,
-          category,
-          unit,
-          price,
-          cost: Math.round(price * (1 - margin)),
-          minimum,
-          active: true,
-        });
-        const initial =
-          unit === "KG" ? between(20, 45) * 1000 : between(35, 90) * 1000;
-        call("stock", {
-          productId: id,
-          kind: "initial",
-          quantity: initial,
-          reason: "Saldo inicial do cadastro",
-        });
-        // Itens do dia a dia saem mais.
-        const weight =
-          /Arroz|Feijão|Leite|Pão francês|Banana|Refrigerante|Ovos|Café|Açúcar|Tomate|Frango|Cerveja/.test(
-            name,
-          )
-            ? 5
-            : 1;
-        products.push({ id, unit, price, category, minimum, weight });
-      }
+        )
+          ? 5
+          : 1;
+      products.push({ id, unit, price, category, minimum, weight });
+    }
     const sellable = products.flatMap((p) => Array(p.weight).fill(p));
     const stockOf = (id: string) => service.product(id).stock as number;
 

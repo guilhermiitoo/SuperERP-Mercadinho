@@ -93,3 +93,15 @@
 #web-test-panel[hidden] {
   display: none;
 }
+#web-test-panel .labels {
+  width: 100%;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+}

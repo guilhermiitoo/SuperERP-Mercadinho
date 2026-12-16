@@ -2,6 +2,7 @@
 // "Logins de teste" do ambiente de demonstração.
 import { TEST_LOGINS, SAMPLE_CSV } from "./seed";
 import { removeBytes } from "./storage";
+import { openLabels } from "./labels";
 
 export function busy(text: string) {
   let el = document.getElementById("web-busy");
@@ -30,6 +31,7 @@ export function showTestPanel() {
             `<tr><td><code>${u.login}</code></td><td><code>${u.password}</code></td><td>${u.role}</td></tr>`,
         ).join("")}</tbody>
       </table>
+      <button type="button" class="labels" data-action="labels">Imprimir etiquetas com código de barras</button>
       <div class="actions">
         <button type="button" data-action="csv">Baixar CSV de exemplo</button>
         <button type="button" data-action="reset">Recriar dados de teste</button>
@@ -43,6 +45,8 @@ export function showTestPanel() {
   };
   setOpen(localStorage.getItem("supererp-painel-teste") !== "fechado");
   toggle.onclick = () => setOpen(panel.classList.contains("closed"));
+  panel.querySelector<HTMLButtonElement>('[data-action="labels"]')!.onclick =
+    openLabels;
   panel.querySelector<HTMLButtonElement>('[data-action="csv"]')!.onclick =
     () => {
       const url = URL.createObjectURL(
