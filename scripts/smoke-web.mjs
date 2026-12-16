@@ -1,0 +1,79 @@
+// Teste de ponta a ponta da versão web (pasta app/) em um navegador de verdade:
+// cria os dados de teste, entra como operador, vende pelo código de barras,
+// recarrega a página e confere que a venda continua salva.
+// Uso: npm run build:web && npm run test:web
+import { chromium } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".wasm": "application/wasm",
+  ".png": "image/png",
+};
+const server = createServer(async (req, res) => {
+  const url = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const file = normalize(
+    join("app", url.endsWith("/") ? url + "index.html" : url),
+  );
+  if (!file.startsWith("app")) return res.writeHead(403).end();
+  try {
+    const body = await readFile(file);
+    res
+      .writeHead(200, {
+        "content-type": types[extname(file)] ?? "application/octet-stream",
+      })
+      .end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0);
+const base = `http://127.0.0.1:${server.address().port}/`;
+const ean = (s) =>
+  s +
+  ((10 - ([...s].reduce((a, d, i) => a + d * (i % 2 ? 3 : 1), 0) % 10)) % 10);
+
+const browser = await chromium.launch(
+  process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {},
+);
+const errors = [];
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 800 },
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (d) => d.accept());
+  await page.goto(base);
+  await page.getByText("Experimentar demonstração separada").click();
+  const login = async (user, password) => {
+    await page.getByLabel("Seu login").waitFor({ timeout: 60_000 });
+    await page.getByLabel("Seu login").fill(user);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Entrar" }).click();
+  };
+  await login("joao", "caixa1234");
+  const search = page.getByPlaceholder(
+    "Leia o código de barras ou busque um produto",
+  );
+  await search.waitFor();
+  await search.fill(ean("7891" + "7919".padStart(8, "0")));
+  await search.press("Enter");
+  await page.getByText("Arroz branco tipo 1 5 kg").first().waitFor();
+  await page.getByRole("button", { name: /Receber pagamento/ }).click();
+  await page.getByRole("button", { name: /Confirmar venda/ }).click();
+  await page.getByText(/Venda 000905 concluída/).waitFor();
+  await page.reload();
+  await login("dono", "mercado123");
+  await page.getByRole("button", { name: "Vendas", exact: true }).click();
+  await page.getByText("#000905").waitFor();
+  if (errors.length) throw Error("Erros na página: " + errors.join(" | "));
+  console.log(
+    "Web smoke passed: dados de teste, login, leitor, pagamento, persistência após recarregar.",
+  );
+} finally {
+  await browser.close();
+  server.close();
+}

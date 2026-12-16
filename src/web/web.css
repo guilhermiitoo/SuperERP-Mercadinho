@@ -1,0 +1,95 @@
+/* Só da versão web: aviso de carregamento e painel de logins de teste. */
+#web-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(244 246 248 / 0.92);
+  color: #182b3a;
+  font-weight: 600;
+}
+#web-test-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 900;
+  width: 330px;
+  max-width: calc(100vw - 32px);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(24 43 58 / 0.14);
+  font-size: 13px;
+  color: #182b3a;
+}
+#web-test-panel .toggle {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-weight: 700;
+  color: var(--primary);
+}
+#web-test-panel .toggle::after {
+  content: "▾";
+}
+#web-test-panel.closed {
+  width: auto;
+}
+#web-test-panel.closed .toggle::after {
+  content: "▴";
+}
+#web-test-panel.closed .body {
+  display: none;
+}
+#web-test-panel .body {
+  padding: 0 14px 14px;
+}
+#web-test-panel p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+#web-test-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#web-test-panel th,
+#web-test-panel td {
+  text-align: left;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--border);
+}
+#web-test-panel th {
+  color: var(--muted);
+  font-weight: 600;
+}
+#web-test-panel code {
+  font-size: 12.5px;
+  user-select: all;
+}
+#web-test-panel .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+#web-test-panel .actions button {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12.5px;
+}
+@media print {
+  #web-test-panel,
+  #web-busy {
+    display: none;
+  }
+}
+#web-test-panel[hidden] {
+  display: none;
+}
