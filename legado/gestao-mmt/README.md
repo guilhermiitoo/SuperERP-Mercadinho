@@ -23,6 +23,18 @@ O arquivo `.nojekyll` na raiz faz o GitHub publicar os arquivos como estão, sem
 A página carrega bibliotecas de CDN (Tailwind, Lucide e
 outras), então precisa de internet, e guarda os dados apenas no `localStorage` do navegador.
 
+## Testar online (banco de teste)
+
+O sistema só libera o login depois de conectar um arquivo de banco `.json`, que ele lê e grava. Para testar,
+use o `banco-teste.json` desta pasta (um banco vazio):
+
+1. Baixe o `banco-teste.json` e salve numa pasta do computador (ex.: Documentos).
+2. Na tela de login, clique em **Selecionar Arquivo .JSON**, escolha esse arquivo e permita a edição.
+3. Entre com `admin` / `adm123` (o administrador é criado sozinho quando o banco está vazio).
+
+Funciona no Chrome ou no Edge do computador. Celular e Firefox não têm o recurso que o sistema usa para
+gravar no arquivo.
+
 ## Atenção
 
 O arquivo contém senhas padrão escritas no código (do administrador e a senha padrão de novos usuários).

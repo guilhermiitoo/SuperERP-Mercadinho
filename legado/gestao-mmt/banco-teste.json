@@ -1,0 +1,11 @@
+{
+  "usuarios": [],
+  "requisicoes": [],
+  "motivos": ["PERDA DA MÁQUINA", "PERDA NO PROCESSO", "FALTA DE KIT", "PARA REPARO"],
+  "centrosCusto": ["PRODUÇÃO - 1001", "MANUTENÇÃO - 2002", "QUALIDADE - 3003"],
+  "materiais": [],
+  "slaRules": { "MMT": 20, "PCM": 30, "WAREHOUSE": 60 },
+  "aceites": [],
+  "reqCounter": 0,
+  "chatMsgs": []
+}
