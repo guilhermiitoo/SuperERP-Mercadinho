@@ -20,6 +20,15 @@ A versão 0.1 registra pagamentos conferidos manualmente e imprime **comprovante
 - Importação CSV com mapeamento/prévia/criar/atualizar e exportações.
 - Relatórios de vendas, descontos, devoluções, pagamentos, reposição, movimentos, diferenças e margem bruta estimada.
 
+## Versão web (navegador)
+
+O mesmo sistema também roda no navegador, sem instalar nada:
+**https://guilhermiitoo.github.io/SuperERP-Mercadinho/app/**
+
+Use **Experimentar demonstração separada** para abrir o "Mercadinho Teste", com 107 produtos e 30 dias
+de vendas fictícias (logins na tela de entrada). Na web os dados ficam no navegador: faça backup com
+frequência. Detalhes, diferenças e cuidados em [docs/VERSAO-WEB.md](docs/VERSAO-WEB.md).
+
 ## Executar no computador de desenvolvimento
 
 Instale Node.js 24 e Git. No PowerShell, em uma pasta onde deseja guardar o projeto:
