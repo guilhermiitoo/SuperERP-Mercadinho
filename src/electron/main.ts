@@ -16,6 +16,7 @@ import { Backups } from "../core/backups";
 import { schemas, type Command } from "../shared/contracts";
 import { receiptHTML } from "../core/receipts";
 import { exportCSV } from "../core/csv";
+import { exportRows } from "../core/exports";
 const demo = process.argv.includes("--demo");
 // Separate profiles also isolate browser storage and single-instance locks.
 if (process.env.SUPERERP_TEST_DATA && !app.isPackaged)
@@ -220,69 +221,7 @@ async function dispatch(command: Command, p: any): Promise<any> {
     return printReceipt(p);
   }
   if (command === "export") {
-    let headers: string[], rows: any[][];
-    if (p.kind === "products") {
-      headers = [
-        "codigo",
-        "barras",
-        "nome",
-        "categoria",
-        "unidade",
-        "preco",
-        "custo",
-        "minimo",
-        "ativo",
-      ];
-      rows = service
-        .products()
-        .map((x) => [
-          x.code,
-          x.barcode,
-          x.name,
-          x.category,
-          x.unit,
-          (x.price / 100).toFixed(2).replace(".", ","),
-          x.cost === null ? "" : (x.cost / 100).toFixed(2).replace(".", ","),
-          (x.minimum / 1000).toFixed(3).replace(".", ","),
-          x.active ? "sim" : "não",
-        ]);
-    } else if (p.kind === "sales") {
-      headers = [
-        "numero",
-        "data_utc",
-        "operador",
-        "bruto_centavos",
-        "desconto_centavos",
-        "total_centavos",
-      ];
-      rows = service
-        .periodRows("sales", p.from, p.to)
-        .map((x) => [
-          x.number,
-          x.created,
-          x.operator_id,
-          x.gross,
-          x.discount,
-          x.total,
-        ]);
-    } else {
-      headers = [
-        "produto",
-        "data_utc",
-        "quantidade_milesimos",
-        "tipo",
-        "motivo",
-      ];
-      rows = service
-        .periodRows("stock_moves", p.from, p.to)
-        .map((x) => [
-          service.product(x.product_id).name,
-          x.created,
-          x.quantity,
-          x.kind,
-          x.reason,
-        ]);
-    }
+    const { headers, rows } = exportRows(service, p);
     const result = await dialog.showSaveDialog(window, {
       defaultPath: `supererp-${p.kind}.csv`,
       filters: [{ name: "CSV", extensions: ["csv"] }],

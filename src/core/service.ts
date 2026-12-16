@@ -1,10 +1,5 @@
-import {
-  randomUUID,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-} from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
+import type { SqlDatabase } from "./schema";
+import { hash, matches, randomHex } from "./passwords";
 import {
   schemas,
   type Command,
@@ -16,26 +11,16 @@ import {
   type Draft,
 } from "../shared/contracts";
 import { calculate, payments, returnedValue, productAmount } from "./math";
-import { transaction } from "./database";
+import { transaction } from "./schema";
 import { parseImport } from "./csv";
 const now = () => new Date().toISOString();
-const uuid = () => randomUUID();
-function hash(p: string) {
-  const salt = randomBytes(16).toString("hex");
-  return `${salt}:${scryptSync(p, salt, 64).toString("hex")}`;
-}
-function matches(p: string, stored: string) {
-  const [salt, key] = stored.split(":");
-  const expected = Buffer.from(key, "hex");
-  const actual = scryptSync(p, salt, 64);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
-}
+const uuid = () => globalThis.crypto.randomUUID();
 export class Service {
   user: User | null = null;
   private failures = 0;
   private retryAt = 0;
   constructor(
-    public db: DatabaseSync,
+    public db: SqlDatabase,
     public demo = false,
     private fault?: (stage: string) => void,
   ) {}
@@ -311,7 +296,7 @@ export class Service {
           timezone: p.timezone,
         });
         this.set("demo", this.demo);
-        const recovery = randomBytes(24).toString("hex");
+        const recovery = randomHex(24);
         this.set("recovery", hash(recovery));
         this.audit("setup", id);
         if (this.demo) this.seed();
@@ -348,7 +333,7 @@ export class Service {
             hash(p.password),
             owner.id,
           );
-          const recovery = randomBytes(24).toString("hex");
+          const recovery = randomHex(24);
           this.set("recovery", hash(recovery));
           this.audit("owner.recovery", owner.id);
           this.user = null;

@@ -21,7 +21,7 @@ export class Backups {
     mkdirSync(dir, { recursive: true });
     const name = `supererp-${new Date().toISOString().replace(/[:.]/g, "-")}-${reason}.sqlite`,
       file = join(dir, name);
-    await backup(s.db, file);
+    await backup(s.db as DatabaseSync, file);
     const check = new DatabaseSync(file, { readOnly: true });
     try {
       if (
