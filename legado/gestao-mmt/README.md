@@ -8,11 +8,19 @@ Sistema de gestão de pedidos, produção, PCM, warehouse e acompanhamento, feit
 
 - Enviado originalmente para `guilhermiitoo/SuperERP` em 24/10/2026 (commit `c68c6d7`) com o nome
   `Gestao_MMT_v9_9_anti-gargalo (3).html`.
-- Removido de lá em 13/11/2026 (commit `dc946c8`) e recuperado do histórico do Git sem nenhuma alteração.
+- Removido de lá em 13/11/2026 (commit `dc946c8`) e recuperado do histórico do Git sem nenhuma alteração no conteúdo.
+
+O arquivo foi renomeado para `index.html` para poder ser publicado no GitHub Pages.
 
 ## Como abrir
 
-Abra `Gestao_MMT_v9_9_anti-gargalo.html` no navegador. Ele carrega bibliotecas de CDN (Tailwind, Lucide e
+No computador: abra `index.html` no navegador.
+
+No GitHub Pages: em **Settings → Pages**, escolha **Deploy from a branch**, o branch deste arquivo e a pasta
+`/ (root)`. O endereço fica `https://guilhermiitoo.github.io/SuperERP-Mercadinho/legado/gestao-mmt/`.
+O arquivo `.nojekyll` na raiz faz o GitHub publicar os arquivos como estão, sem processá-los.
+
+A página Ele carrega bibliotecas de CDN (Tailwind, Lucide e
 outras), então precisa de internet, e guarda os dados apenas no `localStorage` do navegador.
 
 ## Atenção
