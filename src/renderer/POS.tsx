@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
-  ShoppingBasket,
   Plus,
   Minus,
   Trash2,
@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ScanBarcode,
   CheckCircle2,
+  X,
 } from "lucide-react";
 import {
   money,
@@ -56,7 +57,8 @@ export function POS({
     () => data.drafts.find((d: Draft) => d.status === "active") ?? newDraft(),
   );
   const [search, setSearch] = useState(""),
-    [category, setCategory] = useState("Todos"),
+    [lookup, setLookup] = useState(""),
+    [slot, setSlot] = useState<HTMLElement | null>(null),
     [payment, setPayment] = useState(false),
     [weight, setWeight] = useState<Product | null>(null),
     [qty, setQty] = useState("1,000"),
@@ -70,22 +72,15 @@ export function POS({
     input = useRef<HTMLInputElement>(null);
   const totals = calculate(draft.items, draft.discount);
   const canManage = data.user.role !== "operator";
-  const categories = [
-    "Todos",
-    ...new Set<string>(
-      data.products
-        .filter((p: Product) => p.active)
-        .map((p: Product) => p.category),
-    ),
-  ];
-  const products = data.products.filter(
-    (p: Product) =>
-      p.active &&
-      (category === "Todos" || p.category === category) &&
-      `${p.name} ${p.code} ${p.barcode}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
+  const matches = (text: string) => {
+    const q = text.trim().toLowerCase();
+    return data.products.filter(
+      (p: Product) =>
+        p.active &&
+        `${p.name} ${p.code} ${p.barcode}`.toLowerCase().includes(q),
+    );
+  };
+  useEffect(() => setSlot(document.getElementById("pos-lookup-slot")), []);
   const persist = async (d: Draft) => {
     await api.call("saveDraft", d);
     setDraft(d);
@@ -134,11 +129,26 @@ export function POS({
       );
       await persist({ ...draft, items });
     });
+  const lookupPanel = (
+    <ProductLookup
+      query={lookup}
+      setQuery={setLookup}
+      products={
+        lookup.trim()
+          ? matches(lookup)
+          : data.products.filter((p: Product) => p.active && !p.barcode)
+      }
+      searching={!!lookup.trim()}
+      busy={task.busy}
+      canManage={canManage}
+      onPick={pick}
+      onNewProduct={onNewProduct}
+    />
+  );
   return (
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">FRENTE DE CAIXA</span>
           <h1>Vamos vender?</h1>
           <p>Seu balcão organizado, uma venda de cada vez.</p>
         </div>
@@ -162,105 +172,49 @@ export function POS({
       <ErrorBox text={task.error} />
       {notice && <div className="alert warning">{notice}</div>}
       <div className="pos-layout">
-        <section className="catalog panel">
-          <div className="search-box">
-            <ScanBarcode size={23} />
+        <div className="scan-bar">
+          <div className="search-box scan">
+            <ScanBarcode size={26} aria-hidden="true" />
             <input
               ref={input}
               autoFocus
               aria-label="Pesquisar produto ou ler código"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                // Digitando um nome, a consulta lateral filtra junto.
+                if (/\p{L}/u.test(e.target.value)) setLookup(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  const p = data.products.find(
+                  const code = search.trim();
+                  if (!code) return;
+                  const exact = data.products.find(
                     (p: Product) =>
-                      p.active && (p.barcode === search || p.code === search),
+                      p.active && (p.barcode === code || p.code === code),
                   );
-                  if (p) pick(p);
-                  else if (products.length === 1) pick(products[0]);
-                  else
+                  const found = exact ? [exact] : matches(code);
+                  if (found.length === 1) pick(found[0]);
+                  else {
+                    if (found.length) setLookup(code);
                     setNotice(
-                      products.length
-                        ? "Selecione um dos produtos encontrados."
-                        : "Código não encontrado. Confira a leitura ou cadastre o produto.",
+                      found.length
+                        ? `${found.length} produtos com “${code}”. Escolha na consulta de produtos.`
+                        : `Nenhum produto com “${code}”. Confira a leitura ou cadastre o produto.`,
                     );
+                  }
                 }
               }}
-              placeholder="Leia o código de barras ou busque um produto"
+              placeholder="Leia o código de barras ou digite o código ou nome do produto"
             />
             <kbd>F2</kbd>
           </div>
-          <div className="categories">
-            {categories.map((c) => (
-              <button
-                key={c}
-                className={category === c ? "selected" : ""}
-                onClick={() => setCategory(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="catalog-meta">
-            <span>{products.length} produtos disponíveis</span>
-            <span>Preços em reais</span>
-          </div>
-          <div className="product-grid">
-            {products.map((p: Product) => (
-              <button
-                key={p.id}
-                className="product-card"
-                disabled={task.busy}
-                onClick={() => pick(p)}
-              >
-                <div
-                  className={
-                    "product-symbol " + (p.stock <= p.minimum ? "low" : "")
-                  }
-                >
-                  <ShoppingBasket size={24} />
-                </div>
-                <small>
-                  {p.category} · {p.code}
-                </small>
-                <strong>{p.name}</strong>
-                <div className="product-bottom">
-                  <b>
-                    {money(p.price)}
-                    <small>/{p.unit.toLowerCase()}</small>
-                  </b>
-                  <span className="add-dot">
-                    <Plus size={16} />
-                  </span>
-                </div>
-                <span
-                  className={
-                    "stock-caption " + (p.stock <= p.minimum ? "warn" : "")
-                  }
-                >
-                  {quantity(p.stock, p.unit)} {p.unit.toLowerCase()} em estoque
-                </span>
-              </button>
-            ))}
-          </div>
-          {!products.length && (
-            <>
-              <Empty
-                title="Nenhum produto encontrado"
-                text="Confira o código ou pesquise por outro nome."
-              />
-              {canManage && (
-                <button onClick={onNewProduct}>Cadastrar produto</button>
-              )}
-            </>
-          )}
-          <div className="catalog-footer">
-            <ScanBarcode size={16} /> Leitor USB em modo teclado: leia e
-            pressione Enter.
-          </div>
-        </section>
+          <p className="scan-hint">
+            Leitor USB: leia e pressione Enter. Digitou um nome? Os produtos
+            aparecem na consulta de produtos.
+          </p>
+        </div>
         <section className="cart panel">
           <div className="cart-heading">
             <div>
@@ -275,204 +229,220 @@ export function POS({
               {data.cash ? "Caixa aberto" : "Fechado"}
             </Badge>
           </div>
-          <div className="cart-items">
-            {!draft.items.length ? (
-              <Empty
-                title="Sua próxima venda começa aqui"
-                text="Leia um código ou toque em um produto ao lado."
-              />
-            ) : (
-              draft.items.map((line, i) => {
-                const p = data.products.find(
-                  (p: Product) => p.id === line.productId,
-                );
-                return (
-                  <div className="cart-item" key={line.productId}>
-                    <div className="cart-item-title">
-                      <div>
-                        <strong>{p?.name ?? "Produto indisponível"}</strong>
-                        <small>
-                          {money(line.price)} / {p?.unit?.toLowerCase()}{" "}
-                          {line.discount
-                            ? `· desconto ${money(line.discount)}`
-                            : ""}
-                        </small>
-                      </div>
-                      <button
-                        className="icon danger-text"
-                        aria-label={"Remover " + p?.name}
-                        disabled={task.busy}
-                        onClick={() =>
-                          task.run(async () => {
-                            await persist({
-                              ...draft,
-                              items: draft.items.filter((_, n) => n !== i),
-                            });
-                          })
-                        }
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                    <div className="item-controls">
-                      <div className="stepper">
-                        <button
-                          disabled={task.busy || line.quantity <= 1000}
-                          onClick={() =>
-                            updateLine(i, { quantity: line.quantity - 1000 })
-                          }
-                          aria-label={"Diminuir " + p?.name}
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <input
-                          aria-label={"Quantidade de " + p?.name}
-                          key={line.quantity}
-                          defaultValue={br(line.quantity, 1000)}
-                          onBlur={(e) => {
-                            try {
-                              const q = decimal(e.target.value, 1000);
-                              if (q !== line.quantity)
-                                updateLine(i, { quantity: q });
-                            } catch (err) {
-                              task.setError((err as Error).message);
-                            }
-                          }}
-                        />
-                        <button
-                          disabled={task.busy}
-                          onClick={() =>
-                            updateLine(i, { quantity: line.quantity + 1000 })
-                          }
-                          aria-label={"Aumentar " + p?.name}
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
-                      <strong>{money(totals.lines[i].total)}</strong>
-                    </div>
-                    {canManage && (
-                      <details className="item-adjust">
-                        <summary>Ajustar preço ou desconto</summary>
-                        <div className="form-grid">
-                          <Field
-                            label="Preço (R$)"
-                            key={"p" + line.price}
-                            defaultValue={br(line.price)}
-                            onBlur={(e) => {
-                              try {
-                                const price = decimal(e.target.value);
-                                if (price !== line.price)
-                                  updateLine(i, { price });
-                              } catch (err) {
-                                task.setError((err as Error).message);
-                              }
-                            }}
-                          />
-                          <Field
-                            label="Desconto do item (R$)"
-                            key={"d" + line.discount}
-                            defaultValue={br(line.discount)}
-                            onBlur={(e) => {
-                              try {
-                                const v = decimal(e.target.value);
-                                if (v !== line.discount)
-                                  updateLine(i, { discount: v });
-                              } catch (err) {
-                                task.setError((err as Error).message);
-                              }
-                            }}
-                          />
-                        </div>
-                      </details>
-                    )}
+          <div className="cart-body">
+            <div className="cart-items">
+              {!draft.items.length ? (
+                <Empty
+                  title="Sua próxima venda começa aqui"
+                  text="Leia um código na barra acima ou escolha um produto na consulta de produtos."
+                />
+              ) : (
+                <>
+                  <div className="cart-columns" aria-hidden="true">
+                    <span>Produto</span>
+                    <span>Quantidade</span>
+                    <span>Total</span>
+                    <span />
                   </div>
-                );
-              })
-            )}
-          </div>
-          <div className="cart-summary">
-            <Field
-              label="Cliente (opcional)"
-              placeholder="Venda sem identificação"
-              value={customer}
-              onChange={(e) => setCustomer(e.target.value)}
-              onBlur={() => {
-                if (customer !== draft.customer)
-                  task.run(() => persist({ ...draft, customer }));
-              }}
-            />
-            <div className="summary-line">
-              <span>Subtotal</span>
-              <span>{money(totals.gross)}</span>
-            </div>
-            <div className="summary-line">
-              <button
-                className="text-button"
-                disabled={!canManage || !draft.items.length}
-                onClick={() => {
-                  setDiscountValue(br(draft.discount));
-                  setDiscount(true);
-                }}
-              >
-                Descontos {canManage && "↗"}
-              </button>
-              <span>− {money(totals.discount)}</span>
-            </div>
-            <div className="total-row">
-              <span>Total a pagar</span>
-              <strong>{money(totals.total)}</strong>
-            </div>
-            <button
-              className="primary pay-button"
-              disabled={!draft.items.length || !data.cash || task.busy}
-              onClick={checkout}
-            >
-              Receber pagamento <ArrowRight size={18} />
-              <kbd>F4</kbd>
-            </button>
-            <div className="cart-actions">
-              <button
-                disabled={!draft.items.length || task.busy}
-                onClick={() =>
-                  task.run(async () => {
-                    await persist({ ...draft, status: "suspended" });
-                    setDraft(newDraft());
-                    setCustomer("");
-                    setNotice(
-                      "Venda suspensa. Retome quando o cliente voltar.",
+                  {draft.items.map((line, i) => {
+                    const p = data.products.find(
+                      (p: Product) => p.id === line.productId,
                     );
-                  })
-                }
-              >
-                <Pause size={15} />
-                Suspender
-              </button>
+                    return (
+                      <div className="cart-item" key={line.productId}>
+                        <div className="cart-line">
+                          <div className="cart-item-title">
+                            <strong>{p?.name ?? "Produto indisponível"}</strong>
+                            <small>
+                              {money(line.price)} / {p?.unit?.toLowerCase()}{" "}
+                              {line.discount
+                                ? `· desconto ${money(line.discount)}`
+                                : ""}
+                            </small>
+                          </div>
+                          <div className="stepper">
+                            <button
+                              disabled={task.busy || line.quantity <= 1000}
+                              onClick={() =>
+                                updateLine(i, {
+                                  quantity: line.quantity - 1000,
+                                })
+                              }
+                              aria-label={"Diminuir " + p?.name}
+                            >
+                              <Minus size={14} />
+                            </button>
+                            <input
+                              aria-label={"Quantidade de " + p?.name}
+                              key={line.quantity}
+                              defaultValue={br(line.quantity, 1000)}
+                              onBlur={(e) => {
+                                try {
+                                  const q = decimal(e.target.value, 1000);
+                                  if (q !== line.quantity)
+                                    updateLine(i, { quantity: q });
+                                } catch (err) {
+                                  task.setError((err as Error).message);
+                                }
+                              }}
+                            />
+                            <button
+                              disabled={task.busy}
+                              onClick={() =>
+                                updateLine(i, {
+                                  quantity: line.quantity + 1000,
+                                })
+                              }
+                              aria-label={"Aumentar " + p?.name}
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                          <strong className="line-total">
+                            {money(totals.lines[i].total)}
+                          </strong>
+                          <button
+                            className="icon danger-text"
+                            aria-label={"Remover " + p?.name}
+                            disabled={task.busy}
+                            onClick={() =>
+                              task.run(async () => {
+                                await persist({
+                                  ...draft,
+                                  items: draft.items.filter((_, n) => n !== i),
+                                });
+                              })
+                            }
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                        {canManage && (
+                          <details className="item-adjust">
+                            <summary>Ajustar preço ou desconto</summary>
+                            <div className="form-grid">
+                              <Field
+                                label="Preço (R$)"
+                                key={"p" + line.price}
+                                defaultValue={br(line.price)}
+                                onBlur={(e) => {
+                                  try {
+                                    const price = decimal(e.target.value);
+                                    if (price !== line.price)
+                                      updateLine(i, { price });
+                                  } catch (err) {
+                                    task.setError((err as Error).message);
+                                  }
+                                }}
+                              />
+                              <Field
+                                label="Desconto do item (R$)"
+                                key={"d" + line.discount}
+                                defaultValue={br(line.discount)}
+                                onBlur={(e) => {
+                                  try {
+                                    const v = decimal(e.target.value);
+                                    if (v !== line.discount)
+                                      updateLine(i, { discount: v });
+                                  } catch (err) {
+                                    task.setError((err as Error).message);
+                                  }
+                                }}
+                              />
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+            <div className="cart-summary">
+              <Field
+                label="Cliente (opcional)"
+                placeholder="Venda sem identificação"
+                value={customer}
+                onChange={(e) => setCustomer(e.target.value)}
+                onBlur={() => {
+                  if (customer !== draft.customer)
+                    task.run(() => persist({ ...draft, customer }));
+                }}
+              />
+              <div className="summary-line">
+                <span>Subtotal</span>
+                <span>{money(totals.gross)}</span>
+              </div>
+              <div className="summary-line">
+                <button
+                  className="text-button"
+                  disabled={!canManage || !draft.items.length}
+                  onClick={() => {
+                    setDiscountValue(br(draft.discount));
+                    setDiscount(true);
+                  }}
+                >
+                  Descontos {canManage && "↗"}
+                </button>
+                <span>− {money(totals.discount)}</span>
+              </div>
+              <div className="total-row">
+                <span>Total a pagar</span>
+                <strong>{money(totals.total)}</strong>
+              </div>
               <button
-                disabled={!draft.items.length || task.busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Cancelar este rascunho? Nenhum pagamento ou estoque será movimentado.",
-                    )
-                  )
+                className="primary pay-button"
+                disabled={!draft.items.length || !data.cash || task.busy}
+                onClick={checkout}
+              >
+                Receber pagamento <ArrowRight size={18} />
+                <kbd>F4</kbd>
+              </button>
+              <div className="cart-actions">
+                <button
+                  disabled={!draft.items.length || task.busy}
+                  onClick={() =>
                     task.run(async () => {
-                      await api.call("deleteDraft", {
-                        id: draft.id,
-                        reason: "Cancelamento pelo operador",
-                      });
+                      await persist({ ...draft, status: "suspended" });
                       setDraft(newDraft());
                       setCustomer("");
-                      await refresh();
-                    });
-                }}
-              >
-                Cancelar venda
-              </button>
+                      setNotice(
+                        "Venda suspensa. Retome quando o cliente voltar.",
+                      );
+                    })
+                  }
+                >
+                  <Pause size={15} />
+                  Suspender
+                </button>
+                <button
+                  disabled={!draft.items.length || task.busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Cancelar este rascunho? Nenhum pagamento ou estoque será movimentado.",
+                      )
+                    )
+                      task.run(async () => {
+                        await api.call("deleteDraft", {
+                          id: draft.id,
+                          reason: "Cancelamento pelo operador",
+                        });
+                        setDraft(newDraft());
+                        setCustomer("");
+                        await refresh();
+                      });
+                  }}
+                >
+                  Cancelar venda
+                </button>
+              </div>
             </div>
           </div>
         </section>
       </div>
+      {slot && createPortal(lookupPanel, slot)}
+      <div className="lookup-inline">{lookupPanel}</div>
       {weight && (
         <Modal
           title={"Peso · " + weight.name}
@@ -805,5 +775,110 @@ function PaymentModal({
         </footer>
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Consulta de apoio na barra lateral: procurar pelo nome sem sair do caixa.
+ * Sem busca, mostra os pesáveis (frutas, verduras, carnes), que não têm
+ * código de barras e costumam ser digitados pelo código interno.
+ */
+function ProductLookup({
+  query,
+  setQuery,
+  products,
+  searching,
+  busy,
+  canManage,
+  onPick,
+  onNewProduct,
+}: {
+  query: string;
+  setQuery: (q: string) => void;
+  products: Product[];
+  searching: boolean;
+  busy: boolean;
+  canManage: boolean;
+  onPick: (p: Product) => void;
+  onNewProduct: () => void;
+}) {
+  const shown = products.slice(0, 80);
+  return (
+    <section className="lookup" aria-label="Consultar produto">
+      <h2>Consultar produto</h2>
+      <div className="lookup-search">
+        <Search size={15} aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Procurar produto pelo nome ou código"
+          placeholder="Nome ou código"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setQuery("");
+          }}
+        />
+        {query && (
+          <button
+            type="button"
+            className="icon"
+            aria-label="Limpar consulta"
+            onClick={() => setQuery("")}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+      <p className="lookup-meta" aria-live="polite">
+        {searching
+          ? `${products.length} ${products.length === 1 ? "resultado" : "resultados"}`
+          : "Pesáveis e itens sem código de barras"}
+      </p>
+      <ul className="lookup-list">
+        {shown.map((p) => {
+          const low = p.stock <= p.minimum;
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                className="lookup-card"
+                disabled={busy}
+                aria-label={`Adicionar ${p.name} à venda`}
+                onClick={() => onPick(p)}
+              >
+                <strong>{p.name}</strong>
+                <span className="lookup-row">
+                  <span className="lookup-code">Cód. {p.code}</span>
+                  <b>
+                    {money(p.price)}
+                    <small>/{p.unit.toLowerCase()}</small>
+                  </b>
+                </span>
+                {p.barcode && <span className="lookup-ean">{p.barcode}</span>}
+                <span className={"lookup-stock" + (low ? " warn" : "")}>
+                  {p.stock <= 0
+                    ? "Sem estoque"
+                    : `${quantity(p.stock, p.unit)} ${p.unit.toLowerCase()} em estoque`}
+                </span>
+                <Plus size={15} className="lookup-add" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {products.length > shown.length && (
+        <p className="lookup-meta">Refine a busca para ver os demais.</p>
+      )}
+      {searching && !products.length && (
+        <div className="lookup-empty">
+          <p>Nada encontrado para “{query.trim()}”.</p>
+          {canManage && (
+            <button type="button" onClick={onNewProduct}>
+              Cadastrar produto
+            </button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

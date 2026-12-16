@@ -119,6 +119,9 @@ function App() {
             </button>
           ))}
         </nav>
+        {page === "Caixa" && (
+          <div id="pos-lookup-slot" className="sidebar-tools" />
+        )}
         <div className="sidebar-bottom">
           <div className="offline">
             <WifiOff size={17} />

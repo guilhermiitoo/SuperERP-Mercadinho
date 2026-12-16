@@ -43,7 +43,9 @@ export function showTestPanel() {
     toggle.setAttribute("aria-expanded", String(open));
     localStorage.setItem("supererp-painel-teste", open ? "aberto" : "fechado");
   };
-  setOpen(localStorage.getItem("supererp-painel-teste") !== "fechado");
+  // Em telas menores começa recolhido para não cobrir o botão Entrar.
+  const saved = localStorage.getItem("supererp-painel-teste");
+  setOpen(saved ? saved === "aberto" : window.innerWidth >= 1280);
   toggle.onclick = () => setOpen(panel.classList.contains("closed"));
   panel.querySelector<HTMLButtonElement>('[data-action="labels"]')!.onclick =
     openLabels;

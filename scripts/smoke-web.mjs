@@ -56,9 +56,7 @@ try {
     await page.getByRole("button", { name: "Entrar" }).click();
   };
   await login("joao", "caixa1234");
-  const search = page.getByPlaceholder(
-    "Leia o código de barras ou busque um produto",
-  );
+  const search = page.getByLabel("Pesquisar produto ou ler código");
   await search.waitFor();
   await search.fill(ean("7891" + "7919".padStart(8, "0")));
   await search.press("Enter");
