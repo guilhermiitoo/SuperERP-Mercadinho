@@ -3,42 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SuperERP — sistemas</title>
-    <!-- Página de entrada do GitHub Pages. Não é usada pelo aplicativo de desktop (Electron). -->
-    <link rel="icon" href="app/icon.png" />
-    <style>
-      :root { font-family: Inter, -apple-system, "Segoe UI", sans-serif; color: #182b3a; background: #f4f6f8; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
-      main { width: min(720px, 100%); }
-      h1 { font-size: 28px; margin: 0 0 6px; }
-      p.lead { color: #71808c; margin: 0 0 28px; }
-      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-      a.card { display: block; padding: 22px; background: #fff; border: 1px solid #e3e9ed; border-radius: 14px; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
-      a.card:hover, a.card:focus-visible { border-color: #087f72; box-shadow: 0 8px 24px rgb(8 127 114 / .12); outline: none; }
-      .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #087f72; margin-bottom: 8px; }
-      a.card h2 { font-size: 19px; margin: 0 0 6px; }
-      a.card p { margin: 0; color: #71808c; line-height: 1.5; font-size: 14px; }
-      .go { margin-top: 14px; font-weight: 600; color: #087f72; }
-    </style>
+    <title>SuperERP Mercadinho</title>
+    <!-- Página de entrada do GitHub Pages: leva para o caixa (app/). Não é usada pelo aplicativo de desktop. -->
+    <meta http-equiv="refresh" content="0; url=app/" />
+    <script>location.replace("app/");</script>
   </head>
-  <body>
-    <main>
-      <h1>SuperERP</h1>
-      <p class="lead">Escolha o sistema que você quer abrir.</p>
-      <div class="cards">
-        <a class="card" href="app/">
-          <span class="tag">SUPERMERCADO</span>
-          <h2>Caixa do Mercadinho</h2>
-          <p>Vendas com leitor de código de barras, estoque, abertura e fechamento de caixa, devoluções e relatórios.</p>
-          <div class="go">Abrir o caixa →</div>
-        </a>
-        <a class="card" href="legado/gestao-mmt/">
-          <span class="tag">FÁBRICA</span>
-          <h2>Gestão MMT</h2>
-          <p>Requisições de material entre Produção, MMT, PCM e Warehouse, com SLA e acompanhamento.</p>
-          <div class="go">Abrir a MMT →</div>
-        </a>
-      </div>
-    </main>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem">
+    <p>Abrindo o SuperERP Mercadinho… Se não abrir, <a href="app/">clique aqui</a>.</p>
   </body>
 </html>
