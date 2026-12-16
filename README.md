@@ -76,6 +76,7 @@ Não coloque o banco ativo na rede, OneDrive ou outra pasta sincronizada. Atuali
 
 ## Documentação
 
+- **[Guia de instalação e uso — JN Comercial](docs/GUIA-JN-COMERCIAL.md)** (comece por aqui)
 - [Plano e escopo](docs/PLANO.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Regras de negócio](docs/REGRAS-DE-NEGOCIO.md)
