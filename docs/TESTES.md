@@ -1,4 +1,13 @@
-# Testes — entrega 0.1.0
+# Testes
+
+## Entrega 0.2.0
+
+- Testes automáticos do núcleo, da versão web e da tela do Electron em Linux e em Windows (GitHub Actions).
+- Pacote aberto pelo `JN Comercial - Caixa.exe` numa unidade de rede do Windows (`S:`, compartilhamento da própria máquina): primeira configuração, foto de produto, planilhas, banco, logins e reabertura (`scripts/smoke-pacote.mjs`).
+- Planilhas lidas por um leitor independente (openpyxl).
+- Ainda sem homologação: impressora térmica física, leitor físico, antivírus do cliente e servidor de rede real.
+
+## Entrega 0.1.0
 
 ## Resultados executados nesta entrega
 

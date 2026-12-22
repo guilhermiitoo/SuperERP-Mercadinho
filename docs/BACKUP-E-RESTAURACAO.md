@@ -3,9 +3,10 @@
 Backup completo é um SQLite consistente criado pela API `backup` de `node:sqlite`, com verificação de integridade. Não é uma exportação CSV e não é uma cópia ingênua do arquivo principal enquanto o WAL está ativo.
 
 - Local: `data/backups` dentro do perfil persistente.
-- Externo: pasta escolhida pelo proprietário no diálogo do sistema; configure um pendrive/disco independente.
+- Externo: `Backup\Banco de dados`, na pasta onde está o `JN Comercial - Caixa.exe` (pode ser na rede), ou outra pasta escolhida pelo proprietário.
+- Excel: `Backup\Estoque` e `Backup\Vendas`, um arquivo por dia com o estoque e todo o histórico de vendas. São para consulta; a restauração usa somente o `.sqlite`.
 - Manual: botão Fazer backup.
-- Diário: executa ao iniciar, se pendente, e verifica a cada minuto enquanto aberto. Não há serviço que execute com computador desligado.
+- Diário (banco e Excel): executa ao iniciar ou no primeiro login do dia, se pendente, e verifica a cada minuto enquanto aberto. Não há serviço que execute com computador desligado.
 - Retenção: 3 a 90 cópias por destino, por nome de arquivo gerado pelo aplicativo.
 - Antes de atualização, migração e restauração: cópia preventiva.
 

@@ -39,24 +39,24 @@ Instale Node.js 24 e Git. No PowerShell, em uma pasta onde deseja guardar o proj
 ```powershell
 git clone https://github.com/guilhermiitoo/SuperERP-Mercadinho.git
 cd SuperERP-Mercadinho
-git switch codex/mercadinho-local
+git switch claude/dazzling-thompson-6abo20
 npm ci
 npm run dev
 ```
 
-O repositório é privado: o Git pode pedir seu acesso ao GitHub. A primeira instalação de dependências requer internet. O aplicativo pronto opera localmente, sem CDN ou fontes remotas.
+A primeira instalação de dependências requer internet. O aplicativo pronto opera localmente, sem CDN ou fontes remotas.
 
 Crie seu estabelecimento e senha na primeira abertura. **Anote a chave de recuperação** exibida uma única vez. O ambiente real começa sem produtos fictícios.
 
 ## Experimentar a demonstração
 
-Na tela de entrada, use **Experimentar demonstração separada**, ou execute:
+No ambiente de desenvolvimento, use **Experimentar demonstração separada** na tela de entrada, ou execute:
 
 ```powershell
 npm run demo
 ```
 
-Crie também uma conta própria na demonstração; não há senha administrativa pública. Ela traz oito produtos com saldos fictícios, em outro banco e perfil. Na tela de entrada da demonstração, use **Voltar ao ambiente real**.
+Os logins de teste são os mesmos da versão web e os dados são fictícios, em outro banco e perfil. O programa instalado não oferece a demonstração. Na tela de entrada da demonstração, use **Voltar ao ambiente real**.
 
 ## Validar e gerar o pacote do Windows
 
