@@ -63,11 +63,13 @@ try {
   await page.getByText("Arroz branco tipo 1 5 kg").first().waitFor();
   await page.getByRole("button", { name: /Receber pagamento/ }).click();
   await page.getByRole("button", { name: /Confirmar venda/ }).click();
-  await page.getByText(/Venda 000905 concluída/).waitFor();
+  // O número depende de quantas vendas o mês de exemplo gerou até hoje.
+  const done = await page.getByText(/Venda \d+ concluída/).textContent();
+  const number = /\d+/.exec(done)[0];
   await page.reload();
   await login("dono", "mercado123");
   await page.getByRole("button", { name: "Vendas", exact: true }).click();
-  await page.getByText("#000905").waitFor();
+  await page.getByText("#" + number).waitFor();
   if (errors.length) throw Error("Erros na página: " + errors.join(" | "));
   console.log(
     "Web smoke passed: dados de teste, login, leitor, pagamento, persistência após recarregar.",

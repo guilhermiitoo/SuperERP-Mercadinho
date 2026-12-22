@@ -17,7 +17,7 @@ Leva uns 10 minutos para ler inteiro; depois serve de consulta.
 8. [Vendas, devoluções e relatórios](#8-vendas-devoluções-e-relatórios)
 9. [Configurações](#9-configurações)
 10. [Salvamento automático e cópias de segurança](#10-salvamento-automático-e-cópias-de-segurança)
-11. [Modo demonstração (treino)](#11-modo-demonstração-treino)
+11. [Treinar sem mexer nos dados reais](#11-treinar-sem-mexer-nos-dados-reais)
 12. [Atualizar, trocar de computador e desinstalar](#12-atualizar-trocar-de-computador-e-desinstalar)
 13. [Problemas comuns](#13-problemas-comuns)
 14. [Atalhos de teclado](#14-atalhos-de-teclado)
@@ -47,7 +47,7 @@ Pontos importantes:
 | Item | Recomendado |
 |---|---|
 | Computador | Windows 10 ou 11, 64 bits, 4 GB de RAM ou mais |
-| Espaço em disco | ~600 MB para o programa + espaço para as cópias |
+| Espaço em disco | ~800 MB para o programa + espaço para as cópias |
 | Leitor de código de barras | Qualquer leitor USB que "digita" o código (modo teclado) |
 | Impressora | Opcional. Térmica de 58/80 mm ou impressora comum instalada no Windows |
 | Pendrive ou HD externo | Fortemente recomendado, para guardar cópias fora do PC |
@@ -56,27 +56,33 @@ Pontos importantes:
 
 ## 3. Instalação
 
-1. Baixe o arquivo **`JN-Comercial-Caixa.zip`**.
-2. Clique com o botão direito no `.zip` → **Extrair tudo…**
-   Extraia **no próprio computador** (Área de Trabalho ou Downloads).
-   > ⚠️ Não rode o programa direto de pendrive ou de pasta de rede (ex.: disco `S:`).
-3. Abra a pasta extraída **JN Comercial Caixa** e dê dois cliques em **`INSTALAR.bat`**.
+Não precisa instalar nada antes (nem Node, nem banco de dados).
+
+1. Baixe o arquivo **`JN-Comercial.zip`**.
+2. Clique com o botão direito no `.zip` → **Extrair tudo…** e escolha a pasta
+   onde o sistema vai ficar. **Pode ser uma pasta da rede.**
+3. Abra a pasta **JN Comercial** e dê dois cliques em **`JN Comercial - Caixa`**.
 4. Se aparecer **"O Windows protegeu o computador"**, clique em
    **Mais informações → Executar assim mesmo**. Isso acontece porque o programa
-   não tem assinatura digital paga; é normal.
-5. No final, ele pergunta se quer abrir o caixa. Digite `S` e Enter.
+   não tem assinatura digital paga.
 
-O instalador:
+Para ter o ícone na Área de Trabalho: botão direito em `JN Comercial - Caixa` →
+**Enviar para → Área de trabalho (criar atalho)**. Não tire o programa da pasta.
 
-- copia o programa para `%LOCALAPPDATA%\Programs\JN Comercial Caixa`;
-- cria dois atalhos na **Área de Trabalho** e no **Menu Iniciar**:
+### O que tem na pasta
 
-| Atalho | Para que serve |
+| Pasta ou arquivo | Para que serve |
 |---|---|
-| **JN Comercial - Caixa** | O caixa de verdade, com os dados reais do mercado |
-| **JN Comercial - Demonstração** | Caixa de treino, já cheio de produtos e vendas de teste |
+| **JN Comercial - Caixa** | Abre o sistema |
+| **Backup** | Cópias automáticas: `Estoque` e `Vendas` (Excel) e `Banco de dados` (cópia completa) |
+| **Logins** | Planilha com quem tem acesso ao sistema (sem as senhas) |
+| **Manual** | Este guia |
+| **Sistema** | Arquivos do programa. Não mexa |
 
-Depois de instalado, **a pasta extraída e o `.zip` podem ser apagados**.
+> **Pasta na rede:** na primeira vez, o sistema leva um ou dois minutos se
+> preparando neste computador. Depois abre rápido. As vendas ficam gravadas no
+> computador do caixa e os backups vão para a pasta da rede; se a rede cair, o
+> caixa continua vendendo.
 
 ---
 
@@ -200,14 +206,27 @@ Ao fechar o caixa o sistema **faz uma cópia de segurança automaticamente**.
 - **Unidade**: unidade (UN) ou **quilograma (KG)** para os pesáveis
 - **Preço**, **custo de referência** (opcional) e **estoque mínimo**
 
-### 7.2 Importar vários produtos (CSV)
+### 7.2 Foto do produto
+
+Em **Produtos → Editar** (ou **Novo produto**), clique em **Escolher foto** e
+selecione uma imagem do computador. Também dá para arrastar o arquivo até o quadro.
+
+- Serve foto de celular em pé ou deitada. O sistema corta em **quadrado** e
+  diminui o arquivo sozinho (fica com menos de 100 KB).
+- **Arraste a foto** para enquadrar e use o **Zoom** para aproximar.
+- **Foto inteira** mostra tudo, com borda branca.
+
+A foto aparece na lista de produtos, na consulta do caixa e na venda atual. Fotos
+**HEIC** do iPhone precisam ser convertidas para JPG antes.
+
+### 7.3 Importar vários produtos (CSV)
 
 **Produtos → Importar CSV**: escolha um arquivo `.csv` (pode ser exportado do
 Excel), ligue cada coluna do arquivo ao campo certo em **Mapeamento de
 colunas** e confira antes de importar. Dá para **atualizar por código interno**
 os produtos que já existem.
 
-### 7.3 Estoque
+### 7.4 Estoque
 
 Em **Estoque → Movimentar**:
 
@@ -242,7 +261,30 @@ O filtro **Abaixo do mínimo ou no limite** mostra o que precisa repor.
 | **Estabelecimento** | Nome do mercadinho, fuso horário, cor principal e logo |
 | **Impressão** | Impressora instalada, papel, margens, vias (1 a 3) e "imprimir ao concluir venda" |
 | **Cópias de segurança** | Onde está o banco, pasta das cópias, última cópia, **Fazer backup**, **Escolher destino**, **Restaurar**, retenção |
+| **Modelo do comprovante** | Editor do que sai impresso em cada venda |
 | **Usuários** | Criar, editar e desativar usuários (somente o proprietário) |
+
+### 9.1 Editar o comprovante impresso
+
+**Configurações → Modelo do comprovante** (somente o proprietário).
+
+1. Clique em **Criar modelo**. Ele abre já com o modelo padrão montado.
+2. Mexa à vontade, como num editor de foto:
+   - **arraste** qualquer coisa para outro lugar;
+   - **dois cliques** num texto para escrever;
+   - puxe a **bolinha do canto** para aumentar ou diminuir;
+   - em **Adicionar**, coloque texto, linha, imagem ou logo;
+   - em **Dados da venda**, coloque campos que se preenchem sozinhos (total,
+     troco, cliente, operador…);
+   - **Ctrl+Z** desfaz e **Delete** apaga.
+3. Clique em **Testar** para ver e imprimir uma venda de exemplo.
+4. Dê um nome e clique em **Salvar e usar nas vendas**.
+
+Você pode guardar até 20 modelos (Natal, promoção…) e trocar com o botão
+**Usar**. O **Modelo padrão** nunca é apagado.
+
+> O aviso **"Não é documento fiscal"** pode mudar de lugar, mas sai sempre: o
+> sistema ainda não emite nota fiscal (NFC-e).
 
 ---
 
@@ -255,40 +297,42 @@ Se faltar luz, o que já foi confirmado está salvo.
 
 ### 10.2 Onde ficam os dados
 
-Tudo fica **somente neste computador**:
-
 | O quê | Onde |
 |---|---|
-| Banco de dados (o "coração") | `%APPDATA%\SuperERP Mercadinho\data\mercadinho.sqlite` |
-| **Cópias automáticas (fácil de achar)** | `Documentos\JN Comercial\Backups` |
-| Cópias internas (reserva) | `%APPDATA%\SuperERP Mercadinho\data\backups` |
+| Vendas e cadastros em uso | No computador do caixa: `%APPDATA%\supererp-mercadinho\data` |
+| **Estoque em Excel** | `Backup\Estoque`, um arquivo por dia |
+| **Histórico de vendas em Excel** | `Backup\Vendas`, um arquivo por dia com **todas** as vendas |
+| Cópia completa, para restaurar | `Backup\Banco de dados` |
+| Cópias de reserva | No computador do caixa: `%APPDATA%\supererp-mercadinho\data\backups` |
 
-> Para abrir `%APPDATA%`: aperte **Windows + R**, digite `%APPDATA%` e Enter.
+A pasta **Backup** fica junto do `JN Comercial - Caixa`. Para abri-la de dentro
+do sistema: **Configurações → Abrir pasta de backup**.
 
-Os caminhos exatos também aparecem em **Configurações → Cópias de segurança**.
+A planilha de vendas tem abas de resumo por dia, vendas, itens vendidos,
+devoluções e fechamentos de caixa. A de estoque tem o saldo de cada produto (com
+aviso do que repor) e todas as movimentações.
 
 ### 10.3 Quando a cópia é feita sozinha
 
-| Momento | Cópia |
-|---|---|
-| Ao abrir o programa | 1 por dia |
-| Durante o dia | A cada **2 horas**, se houve venda ou alteração |
-| **Fechamento de caixa** | Sempre |
-| Ao fechar o programa | Se mudou algo desde a última cópia |
+| Momento | Excel | Banco de dados |
+|---|---|---|
+| Ao abrir o sistema, ou no primeiro login do dia | Uma vez por dia | Uma vez por dia |
+| Durante o dia | — | A cada **2 horas**, se houve movimento |
+| **Fechamento de caixa** e ao fechar o programa | Atualiza o do dia | Se houve movimento |
 
-O sistema guarda as **últimas 60 cópias** em cada pasta e apaga as mais antigas
-sozinho (dá para mudar entre 3 e 90). Cada cópia é verificada antes de ser
-considerada válida.
+O sistema guarda os **últimos 60 arquivos** de cada pasta e apaga os mais antigos
+sozinho (dá para mudar entre 3 e 90). Para gerar na hora, use
+**Configurações → Gerar Excel agora**.
+
+Se a rede estiver fora do ar, aparece um aviso amarelo e o sistema tenta de novo
+a cada 10 minutos. As planilhas são cópias para consulta: mudar algo nelas **não**
+muda o sistema.
 
 ### 10.4 A regra de ouro: tenha uma cópia FORA do computador
 
-As cópias em `Documentos` protegem contra erro e arquivo corrompido, mas **não
-contra o HD queimar ou o PC ser roubado**. Escolha uma:
-
-- **Toda semana**, copie a pasta `Documentos\JN Comercial\Backups` para um
-  pendrive e guarde o pendrive em outro lugar; **ou**
-- Em **Configurações → Cópias de segurança → Escolher destino**, aponte para um
-  HD externo que fique sempre ligado.
+Se a pasta **Backup** está na rede, ela já fica fora do computador do caixa. Se
+está no próprio computador, **toda semana** copie a pasta para um pendrive, ou
+aponte **Configurações → Escolher destino** para um HD externo.
 
 ### 10.5 Restaurar uma cópia
 
@@ -307,11 +351,11 @@ Use só quando precisar voltar o sistema para um ponto anterior:
 
 ---
 
-## 11. Modo demonstração (treino)
+## 11. Treinar sem mexer nos dados reais
 
-O atalho **JN Comercial - Demonstração** abre um caixa de treino com mais de
-100 produtos, etiquetas e um mês de vendas de exemplo. **Os dados ficam
-totalmente separados** do caixa real — pode errar à vontade.
+O programa instalado não traz dados de teste. Para treinar alguém, use a versão
+de teste no navegador (GitHub Pages), que já vem com produtos e vendas de exemplo
+e não tem ligação com o caixa.
 
 | Login | Senha | Perfil |
 |---|---|---|
@@ -319,14 +363,6 @@ totalmente separados** do caixa real — pode errar à vontade.
 | `gerente` | `gerente123` | Gerente |
 | `joao` | `caixa1234` | Operador |
 | `ana` | `caixa1234` | Operadora |
-
-As cópias da demonstração vão para `Documentos\JN Comercial\Backups da demonstração`.
-
-Bom para treinar funcionário novo antes de colocá-lo no caixa real.
-
-> Também existe uma versão de teste no navegador (GitHub Pages). Ela salva no
-> próprio navegador e serve só para experimentar — **para o mercado, use o
-> programa instalado.**
 
 ---
 
@@ -336,23 +372,23 @@ Bom para treinar funcionário novo antes de colocá-lo no caixa real.
 
 1. Feche o caixa e faça **Fazer backup** em Configurações.
 2. Feche o programa.
-3. Extraia o `.zip` novo e rode o **INSTALAR.bat** de novo.
+3. Extraia o `.zip` novo **por cima** da pasta atual e abra o sistema.
 
 Os dados **não** são apagados: eles ficam em `%APPDATA%`, separados do programa.
 
 ### Trocar de computador
 
 1. No PC antigo: feche o caixa, **Fazer backup**, copie o arquivo `.sqlite` mais
-   recente de `Documentos\JN Comercial\Backups` para um pendrive.
+   recente de `Backup\Banco de dados` para um pendrive.
 2. No PC novo: instale, crie uma configuração inicial qualquer, entre como
    proprietário e use **Restaurar** com o arquivo do pendrive.
 3. Entre com o login/senha do PC antigo. Pare de usar o PC antigo como caixa.
 
 ### Desinstalar
 
-Apague a pasta `%LOCALAPPDATA%\Programs\JN Comercial Caixa` e os atalhos.
-Os dados em `%APPDATA%\SuperERP Mercadinho` e as cópias em `Documentos`
-**continuam** — apague só se tiver certeza absoluta.
+Apague as pastas `Sistema` e `%LOCALAPPDATA%\JN Comercial`. Os dados em
+`%APPDATA%\supererp-mercadinho` e a pasta `Backup` **continuam**; apague só se
+tiver certeza.
 
 ---
 
@@ -360,7 +396,10 @@ Os dados em `%APPDATA%\SuperERP Mercadinho` e as cópias em `Documentos`
 
 | Problema | Solução |
 |---|---|
-| Tela de erro ao abrir (`ERR_FAILED` ou parecido) | Instale pelo `INSTALAR.bat` (copia para o disco C:). Não rode de pendrive/rede. |
+| Tela de erro ao abrir | Abra sempre pelo `JN Comercial - Caixa`, nunca pelo programa de dentro da pasta `Sistema`. |
+| "Não encontrei a pasta Sistema" | O `.zip` não foi extraído inteiro, ou o programa foi tirado da pasta. Extraia de novo. |
+| "O caixa já é usado no computador…" | Outro computador é o dono desta pasta. Clique em **Sair** e use o outro, a menos que este vá substituí-lo. |
+| Aviso amarelo de backup em Excel | A pasta de backup não respondeu. Confira a rede; o sistema tenta de novo sozinho. |
 | "O Windows protegeu o computador" | **Mais informações → Executar assim mesmo**. |
 | O programa "não abre" ao clicar de novo | Ele já está aberto: procure na barra de tarefas. Só abre uma vez. |
 | Leitor não lança o produto | Clique na barra de leitura (ou aperte **F2**) e passe de novo. Confira se o código de barras está cadastrado no produto. |
@@ -368,7 +407,6 @@ Os dados em `%APPDATA%\SuperERP Mercadinho` e as cópias em `Documentos`
 | Esqueci a senha (operador/gerente) | O proprietário redefine em **Configurações → Usuários**. |
 | Esqueci a senha do dono | Na tela de entrada: **Recuperar conta do proprietário** com a chave de recuperação. Guarde a chave **nova** que aparecer. |
 | Aviso de falha na cópia externa | O pendrive/HD não está conectado. A cópia interna foi feita; conecte o dispositivo e clique em **Fazer backup**. |
-| INSTALAR.bat diz que o caixa está aberto | Feche o programa e rode de novo. |
 
 ---
 
@@ -395,11 +433,11 @@ Os dados em `%APPDATA%\SuperERP Mercadinho` e as cópias em `Documentos`
 
 **Toda semana**
 
-- [ ] Copiar `Documentos\JN Comercial\Backups` para o pendrive
+- [ ] Copiar a pasta `Backup` para um pendrive (se ela não estiver na rede)
 - [ ] Olhar **Estoque → Abaixo do mínimo** e fazer o pedido
 
 **Todo mês**
 
 - [ ] Inventário por contagem dos itens que mais vendem
 - [ ] Conferir os relatórios do mês (vendas, margem, devoluções)
-- [ ] Testar uma restauração no **modo demonstração** para saber fazer na hora do aperto
+- [ ] Abrir a planilha mais nova de `Backup\Vendas` e conferir se está em dia

@@ -2,7 +2,7 @@
 
 Aplicativo de caixa local para um mercadinho com **uma instalação e uma gaveta de dinheiro**. Electron + React + TypeScript + SQLite. Funciona sem internet depois de instalado.
 
-A versão 0.1 registra pagamentos conferidos manualmente e imprime **comprovantes não fiscais**. Não cobra na maquininha, não confirma Pix, não emite NFC-e e não estorna valores na adquirente.
+A versão 0.2 registra pagamentos conferidos manualmente e imprime **comprovantes não fiscais**. Não cobra na maquininha, não confirma Pix, não emite NFC-e e não estorna valores na adquirente.
 
 ## O que está implementado
 
@@ -17,6 +17,9 @@ A versão 0.1 registra pagamentos conferidos manualmente e imprime **comprovante
 - Configuração de nome, logo, cor, fuso, impressão 58/80 mm, vias e impressão automática opcional.
 - Prévia, impressão pelas impressoras do sistema e PDF de venda, devolução e fechamento.
 - Backup SQLite consistente, cópia diária, destino externo, retenção e restauração controlada.
+- Estoque e histórico de vendas em Excel, todo dia ao abrir, na pasta `Backup` ao lado do sistema (pode ser na rede).
+- Foto quadrada e leve por produto, com enquadramento na própria tela.
+- Editor livre do comprovante (textos, posições, letras, imagens), com vários modelos salvos.
 - Importação CSV com mapeamento/prévia/criar/atualizar e exportações.
 - Relatórios de vendas, descontos, devoluções, pagamentos, reposição, movimentos, diferenças e margem bruta estimada.
 
@@ -55,18 +58,18 @@ npm run demo
 
 Crie também uma conta própria na demonstração; não há senha administrativa pública. Ela traz oito produtos com saldos fictícios, em outro banco e perfil. Na tela de entrada da demonstração, use **Voltar ao ambiente real**.
 
-## Validar e gerar instalador
+## Validar e gerar o pacote do Windows
 
 ```powershell
 npm run build
 npm test
 npm run test:ui
-npm run dist:win
+npm run pacote
 ```
 
-O instalador NSIS é gerado em `release/`. `test:ui` abre o Electron, percorre o caixa e salva capturas em `test-results/`. Consulte [a situação exata das verificações](docs/TESTES.md): build/teste em Linux não equivale à homologação de instalação no Windows nem ao teste de impressora física.
+`npm run pacote` monta `release/JN Comercial` (e o `.zip`, no Linux): um `JN Comercial - Caixa.exe` do lado de fora e as pastas Backup, Logins, Manual e Sistema. Precisa do compilador mingw para o abridor (`windows/abrir.c`). Quando a pasta está na rede ou em pendrive, o abridor roda o programa de uma cópia em `%LOCALAPPDATA%\JN Comercial\Sistema`. `test:ui` abre o Electron, percorre o caixa e salva capturas em `test-results/`.
 
-O workflow `Verificar aplicativo` executa testes e prepara um artefato Windows no GitHub Actions, se Actions estiver habilitado no repositório. Não pressupõe uma execução bem-sucedida antes de seu resultado.
+O workflow `Verificar aplicativo` repete tudo num Windows e abre o pacote por uma unidade de rede (`scripts/smoke-pacote.mjs`).
 
 ## Dados e uso
 

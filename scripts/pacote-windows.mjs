@@ -26,7 +26,7 @@ run(process.execPath, [
   "--win",
   "dir",
   "--x64",
-  "-c.win.signAndEditExecutable=false",
+  "-c.win.signExecutable=false",
 ]);
 for (const dir of ["Backup", "Logins", "Manual"])
   mkdirSync(join(out, dir), { recursive: true });
@@ -37,7 +37,7 @@ const hash = createHash("sha256")
 writeFileSync(join(system, "versao.txt"), `${version} ${hash.slice(0, 16)}`);
 
 const prefix =
-  spawnSync("x86_64-w64-mingw32-gcc", ["--version"]).status === 0
+  spawnSync("x86_64-w64-mingw32-windres", ["--version"]).status === 0
     ? "x86_64-w64-mingw32-"
     : "";
 mkdirSync("release/tmp");
