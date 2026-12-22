@@ -257,6 +257,8 @@ const legalElement = (l: ReceiptLayout) =>
 /** O modelo padrão, em peças soltas, como ponto de partida para editar. */
 export function defaultLayout(width: number): ReceiptLayout {
   const half = width / 2;
+  // No papel de 58 mm, as frases compridas só cabem em uma linha um pouco menores.
+  const small = width < 60 ? 6.5 : 8;
   let y = 0;
   const elements: LayoutElement[] = [];
   const add = (
@@ -301,10 +303,11 @@ export function defaultLayout(width: number): ReceiptLayout {
   pair("Bruto", "{subtotal}", 3.7);
   pair("Descontos", "{desconto}", 3.7, {}, 1.5);
   pair("TOTAL", "{total}", 5.5, { size: 12, bold: true }, 1.5);
-  add("payments", 8);
+  add("payments", 8, { size: small });
   add("line", 0.5);
   add("text", 3.7, {
     text: "Pagamento registrado manualmente.",
+    size: small,
     align: "center",
   });
   add("legal", 3.7, { align: "center" });

@@ -99,7 +99,8 @@ export function ReceiptEditor({
     lastEdit = useRef({ key: "", time: 0 });
   const nodes = useRef(new Map<string, HTMLElement>()),
     picture = useRef<HTMLInputElement>(null),
-    replacing = useRef("");
+    replacing = useRef(""),
+    reveal = useRef(""); // recém-adicionado: a tela rola até ele
   const task = useTask();
   const data = sampleData(business.name, business.logo);
   const current = layout.elements.find((e) => e.id === selected);
@@ -107,8 +108,10 @@ export function ReceiptEditor({
   useEffect(() => {
     const root = document.getElementById("root")!;
     root.inert = true;
+    document.documentElement.style.overflow = "hidden";
     return () => {
       root.inert = false;
+      document.documentElement.style.overflow = "";
     };
   }, []);
   useLayoutEffect(() => {
@@ -120,6 +123,11 @@ export function ReceiptEditor({
     }
     const next = withHeights(layout, heights);
     if (next !== layout) setLayout(next);
+    const added = nodes.current.get(reveal.current);
+    if (added) {
+      reveal.current = "";
+      added.scrollIntoView({ block: "center" });
+    }
   });
 
   /** Muda o desenho guardando o anterior; mudanças seguidas iguais viram uma só. */
@@ -160,9 +168,7 @@ export function ReceiptEditor({
     const y = round(bottom(layout) + 2);
     change({ ...layout, elements: [...layout.elements, { ...el, y }] });
     setSelected(el.id);
-    setTimeout(() =>
-      nodes.current.get(el.id)?.scrollIntoView({ block: "center" }),
-    );
+    reveal.current = el.id;
   };
   const remove = (el: LayoutElement) => {
     if (el.type === "legal") return;
