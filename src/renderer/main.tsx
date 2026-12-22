@@ -11,20 +11,18 @@ import {
   ChevronDown,
   ArrowUpFromLine,
   ArrowDownToLine,
-  Wallet,
   WifiOff,
   CheckCircle2,
 } from "lucide-react";
+import { Auth, Brand } from "./Auth";
 import { POS } from "./POS";
 import { Products } from "./Products";
 import { History } from "./History";
 import { Settings } from "./Settings";
 import {
   api,
-  Field,
   Modal,
   ErrorBox,
-  Submit,
   useTask,
   AmountDialog,
   Receipt,
@@ -33,25 +31,6 @@ import {
 import { money } from "../shared/contracts";
 import { BRAND, BRAND_LOGO } from "../shared/brand";
 import "./styles.css";
-
-/** Marca da loja: logo + nome. Usa a logo das Configurações, se houver. */
-function Brand({
-  logo,
-  size = "sidebar",
-}: {
-  logo?: string;
-  size?: "sidebar" | "auth";
-}) {
-  return (
-    <div className={"brand brand-" + size}>
-      <img src={logo || BRAND_LOGO} alt="" className="brand-logo" />
-      <div>
-        {BRAND.name}
-        <small>SUPERERP · CAIXA</small>
-      </div>
-    </div>
-  );
-}
 
 function App() {
   const [status, setStatus] = useState<any>(null),
@@ -335,243 +314,6 @@ function App() {
         </Modal>
       )}
       {receipt && <Receipt {...receipt} onClose={() => setReceipt(null)} />}
-    </div>
-  );
-}
-function Auth({
-  status,
-  onReady,
-}: {
-  status: any;
-  onReady: () => Promise<void>;
-}) {
-  const setup = !status.configured;
-  const [name, setName] = useState(""),
-    [login, setLogin] = useState(""),
-    [password, setPassword] = useState(""),
-    [timezone, setTimezone] = useState("America/Manaus"),
-    [recovery, setRecovery] = useState(""),
-    [recover, setRecover] = useState(false),
-    [key, setKey] = useState(""),
-    [saved, setSaved] = useState(false);
-  const task = useTask();
-  return (
-    <div className="auth-layout">
-      <section className="auth-story">
-        <Brand size="auth" />
-        <div>
-          <span className="eyebrow">SIMPLES NO BALCÃO. CERTO NOS NÚMEROS.</span>
-          <h1>
-            Mais tempo para
-            <br />o seu mercadinho.
-          </h1>
-          <p>
-            Venda, cuide do estoque e feche o caixa com tudo no lugar. Mesmo sem
-            internet.
-          </p>
-          <div className="story-cards">
-            <div>
-              <Wallet size={24} />
-              <strong>Seu caixa, sob controle</strong>
-              <small>Cada centavo tem seu registro.</small>
-            </div>
-            <div>
-              <Boxes size={24} />
-              <strong>Estoque sem adivinhação</strong>
-              <small>Entradas, saídas e reposições.</small>
-            </div>
-          </div>
-        </div>
-        <small>
-          Aplicativo local · Sem dependência da internet para vender
-        </small>
-      </section>
-      <section className="auth-form">
-        <div className="auth-card">
-          {status.demo && <Badge tone="amber">AMBIENTE DE DEMONSTRAÇÃO</Badge>}
-          {recovery ? (
-            <>
-              <h1>Guarde seu código de recuperação</h1>
-              <p>
-                Se esquecer a senha, é com ele que você cria outra.{" "}
-                {status.installed
-                  ? "Ele também fica na planilha da pasta Logins, junto do sistema."
-                  : "Anote em um local seguro."}
-              </p>
-              <code className="recovery-key">{recovery}</code>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={saved}
-                  onChange={(e) => setSaved(e.target.checked)}
-                />
-                Guardei o código em local seguro.
-              </label>
-              <button
-                className="primary full"
-                disabled={!saved}
-                onClick={() =>
-                  task.run(async () => {
-                    setRecovery("");
-                    if (recover) {
-                      setRecover(false);
-                      setPassword("");
-                    }
-                    await onReady();
-                  })
-                }
-              >
-                {recover ? "Voltar para entrar" : "Começar a usar"}
-              </button>
-              <p className="muted">
-                Impressora e destino externo de backup podem ser configurados na
-                aba Configurações.
-              </p>
-            </>
-          ) : (
-            <>
-              <span className="eyebrow">
-                {setup
-                  ? "BEM-VINDO AO SEU NOVO CAIXA"
-                  : "BOM TER VOCÊ POR AQUI"}
-              </span>
-              <h1>
-                {recover
-                  ? "Recuperar acesso"
-                  : setup
-                    ? "Vamos preparar a loja"
-                    : "Entrar no mercadinho"}
-              </h1>
-              <p>
-                {recover
-                  ? status.installed
-                    ? "O login e o código de cada pessoa estão na planilha “Logins do sistema”, na pasta Logins."
-                    : "Digite o código mostrado quando a conta foi criada."
-                  : setup
-                    ? "Crie a conta do proprietário. Seus dados ficam neste computador."
-                    : "Use sua conta para continuar de onde parou."}
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  task.run(async () => {
-                    if (recover) {
-                      const r = await api.call("recover", { key, password });
-                      setRecovery(r.recovery);
-                      setLogin(r.login);
-                    } else if (setup) {
-                      const r = await api.call("setup", {
-                        name,
-                        login,
-                        password,
-                        timezone,
-                      });
-                      setRecovery(r.recovery);
-                    } else {
-                      await api.call("login", { login, password });
-                      await onReady();
-                    }
-                  });
-                }}
-              >
-                {setup && (
-                  <Field
-                    label="Nome do estabelecimento"
-                    placeholder="Ex.: Mercadinho da Família"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    autoFocus
-                  />
-                )}
-                {!recover ? (
-                  <Field
-                    label="Seu login"
-                    autoComplete="username"
-                    value={login}
-                    onChange={(e) => setLogin(e.target.value)}
-                    required
-                  />
-                ) : (
-                  <Field
-                    label="Código de recuperação"
-                    placeholder="Ex.: 7K3F-9QWD-XM2P-4HTR"
-                    autoFocus
-                    value={key}
-                    onChange={(e) => setKey(e.target.value)}
-                    required
-                  />
-                )}
-                <Field
-                  label={recover ? "Nova senha" : "Senha"}
-                  type="password"
-                  autoComplete={
-                    setup || recover ? "new-password" : "current-password"
-                  }
-                  value={password}
-                  minLength={setup || recover ? 8 : undefined}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                {setup && (
-                  <Field
-                    label="Fuso horário"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                  />
-                )}
-                <ErrorBox text={task.error} />
-                <Submit busy={task.busy}>
-                  {recover
-                    ? "Redefinir senha"
-                    : setup
-                      ? "Criar meu estabelecimento"
-                      : "Entrar"}
-                </Submit>
-              </form>
-              {!setup && (
-                <button
-                  className="text-button"
-                  onClick={() => {
-                    setRecover(!recover);
-                    setKey("");
-                    setPassword("");
-                    task.setError("");
-                  }}
-                >
-                  {recover
-                    ? "Voltar para o login"
-                    : "Esqueci a senha ou o login"}
-                </button>
-              )}
-              {(!status.installed || status.demo) && (
-                <button
-                  className="text-button"
-                  style={{ marginTop: 18, display: "block" }}
-                  onClick={() =>
-                    task.run(async () => {
-                      await api.call("switchMode", { demo: !status.demo });
-                    })
-                  }
-                >
-                  {status.demo
-                    ? "Voltar ao ambiente real"
-                    : "Experimentar demonstração separada"}
-                </button>
-              )}
-              <div className="auth-note">
-                <LockKeyhole size={18} />
-                <span>
-                  {setup
-                    ? "Sem senha padrão. Sem CNPJ obrigatório nesta etapa."
-                    : "Bloqueie a sessão quando se afastar do caixa."}
-                </span>
-              </div>
-            </>
-          )}
-          <ErrorBox text={task.error} />
-        </div>
-      </section>
     </div>
   );
 }

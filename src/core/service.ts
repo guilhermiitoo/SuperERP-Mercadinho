@@ -128,6 +128,22 @@ export class Service {
       this.set("recoveryCodes", codes);
     return codes;
   }
+  private waitTurn() {
+    if (Date.now() < this.retryAt)
+      throw Error("Muitas tentativas. Aguarde 30 segundos.");
+  }
+  /** Conta as tentativas de senha ou código: cinco erros seguidos, espera. */
+  private attempt(valid: boolean, message: string) {
+    if (valid) {
+      this.failures = 0;
+      return;
+    }
+    if (++this.failures >= 5) {
+      this.retryAt = Date.now() + 30000;
+      this.failures = 0;
+    }
+    throw Error(message);
+  }
   /** De quem é o código digitado. Aceita também a chave longa da versão antiga. */
   private codeOwner(key: string) {
     const typed = plainCode(key);
@@ -381,23 +397,14 @@ export class Service {
         return { recovery: this.recoveryCodes()[id] };
       });
     if (command === "login" || command === "recover") {
-      if (Date.now() < this.retryAt)
-        throw Error("Muitas tentativas. Aguarde 30 segundos.");
+      this.waitTurn();
       const u =
         command === "login"
           ? this.get("SELECT * FROM users WHERE login=? AND active=1", p.login)
           : this.codeOwner(p.key);
       const valid =
         command === "login" ? u && matches(p.password, u.password) : u;
-      if (!valid) {
-        this.failures++;
-        if (this.failures >= 5) {
-          this.retryAt = Date.now() + 30000;
-          this.failures = 0;
-        }
-        throw Error("Credenciais inválidas.");
-      }
-      this.failures = 0;
+      this.attempt(!!valid, "Credenciais inválidas.");
       if (command === "recover")
         return transaction(this.db, () => {
           this.run(
@@ -419,6 +426,37 @@ export class Service {
       };
       this.audit("login", u.id);
       return this.user;
+    }
+    if (command === "createLogin") {
+      this.waitTurn();
+      const byCode = this.codeOwner(p.authorization);
+      const owner =
+        byCode?.role === "owner"
+          ? byCode
+          : this.all(
+              "SELECT * FROM users WHERE role='owner' AND active=1",
+            ).find((u) => matches(p.authorization, u.password));
+      this.attempt(!!owner, "A senha ou o código do dono não confere.");
+      return transaction(this.db, () => {
+        if (this.get("SELECT id FROM users WHERE login=?", p.login))
+          throw Error("Esse login já existe. Escolha outro.");
+        const id = uuid();
+        this.run(
+          "INSERT INTO users VALUES(?,?,?,?,?,1)",
+          id,
+          p.name,
+          p.login,
+          hash(p.password),
+          p.role,
+        );
+        this.audit("user.save", id, {
+          name: p.name,
+          role: p.role,
+          active: true,
+          authorizedBy: owner.id,
+        });
+        return { login: p.login, recovery: this.recoveryCodes()[id] };
+      });
     }
     if (command === "logout") {
       this.user = null;

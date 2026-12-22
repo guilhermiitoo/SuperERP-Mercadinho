@@ -24,6 +24,8 @@ import { hostname } from "node:os";
 import { openDatabase } from "../core/database";
 import { Service } from "../core/service";
 import { Backups } from "../core/backups";
+import { Stores } from "../core/stores";
+import { MAIN } from "../shared/stores";
 import { ExcelBackup, saveLogins } from "../core/excel-backup";
 import { schemas, type Command } from "../shared/contracts";
 import type { ReceiptLayout } from "../shared/receipt-layout";
@@ -53,13 +55,18 @@ function systemFolder() {
 /** Usa a pasta Backup ao lado do sistema, a menos que o dono tenha escolhido outra. */
 function prepareBackupFolder() {
   const folder = demo
-    ? join(app.getPath("documents"), "JN Comercial", "Backups da demonstração")
-    : join(systemFolder(), "Backup");
+    ? join(
+        app.getPath("documents"),
+        "JN Comercial",
+        "Backups da demonstração",
+        stores.folder(store),
+      )
+    : join(systemFolder(), "Backup", stores.folder(store));
   const current = service.setting("externalFolder", "");
+  // "Backups", em Documentos, é a pasta que a versão 0.1 criava sozinha.
   const automatic = [
     "",
     service.setting("autoFolder", ""),
-    // Pasta que a versão 0.1 criava sozinha.
     join(app.getPath("documents"), "JN Comercial", "Backups"),
   ];
   if (automatic.includes(current)) {
@@ -80,7 +87,12 @@ function prepareBackupFolder() {
  * backups, então pergunta antes. Devolve false para sair.
  */
 async function confirmComputer() {
-  const file = join(systemFolder(), "Backup", "Computador do caixa.txt");
+  const file = join(
+    systemFolder(),
+    "Backup",
+    stores.folder(store),
+    "Computador do caixa.txt",
+  );
   const id = service.setting("installId") ?? randomUUID();
   service.set("installId", id);
   let saved = "";
@@ -118,12 +130,65 @@ async function confirmComputer() {
 async function updateLogins() {
   if (demo) return;
   try {
-    await saveLogins(service, join(systemFolder(), "Logins"));
+    await saveLogins(
+      service,
+      join(systemFolder(), "Logins", stores.folder(store)),
+    );
     loginsRetry = 0;
   } catch (e) {
     loginsRetry = Date.now() + 10 * 60_000;
     logTechnical("logins", e);
   }
+}
+/**
+ * Abre um estoque no lugar do atual. Se algo falhar, ou se a pessoa desistir na
+ * pergunta sobre o computador (false), continua no que estava aberto.
+ */
+async function openStore(id: string) {
+  const before = { store, service, backups, excel };
+  const path = stores.path(id);
+  const db = await openDatabase(path);
+  const goBack = () => {
+    ({ store, service, backups, excel } = before);
+    db.close();
+  };
+  try {
+    store = id;
+    service = new Service(db, demo);
+    service.applyBrandDefaults();
+    // Demonstração já nasce com os dados de teste (os mesmos da versão web).
+    if (demo && id === MAIN && !service.setting("business"))
+      seedTestData(service);
+    prepareBackupFolder();
+    if (!demo && !(await confirmComputer())) {
+      goBack();
+      return false;
+    }
+    service.set("dataFile", path);
+    backups = new Backups(service, path);
+    excel = new ExcelBackup(service);
+    if (
+      service.setting("appVersion") &&
+      service.setting("appVersion") !== app.getVersion()
+    )
+      await backups.create("before-update");
+    service.set("appVersion", app.getVersion());
+    if (service.setting("business")) stores.rename(id, service.settings().name);
+    stores.activate(id);
+  } catch (e) {
+    goBack();
+    throw e;
+  }
+  excelRetry = loginsRetry = 0;
+  before.service?.db.close();
+  return true;
+}
+/** Antes de trocar de estoque: as cópias do atual, como ao fechar o programa. */
+async function leaveStore() {
+  if (service.user)
+    throw Error("Bloqueie a sessão antes de trocar de estoque.");
+  await backups.onExit().catch((e) => logTechnical("leaveStore", e));
+  await excel.refresh().catch((e) => logTechnical("leaveStore", e));
 }
 /** Cópias do dia: banco completo e planilhas. */
 const dailyCopies = () =>
@@ -194,6 +259,8 @@ function serveRenderer() {
 }
 const locked = app.requestSingleInstanceLock();
 let window: BrowserWindow;
+let stores: Stores;
+let store = MAIN; // estoque aberto agora
 let service: Service;
 let backups: Backups;
 let excel: ExcelBackup;
@@ -206,26 +273,25 @@ if (!locked) app.quit();
 else
   app.whenReady().then(async () => {
     try {
-      const path = join(app.getPath("userData"), "data", "mercadinho.sqlite");
-      service = new Service(await openDatabase(path), demo);
-      service.applyBrandDefaults();
-      // Demonstração já nasce com os dados de teste (os mesmos da versão web).
-      if (demo && !service.setting("business")) seedTestData(service);
-      prepareBackupFolder();
-      if (!demo && !(await confirmComputer())) {
+      stores = new Stores(join(app.getPath("userData"), "data"));
+      let opened: boolean;
+      try {
+        opened = await openStore(stores.active);
+      } catch (e) {
+        if (stores.active === MAIN) throw e;
+        // Um estoque com problema não pode impedir de abrir o principal.
+        logTechnical("openStore", e);
+        dialog.showErrorBox(
+          "JN Comercial - Caixa",
+          `Não foi possível abrir o estoque “${stores.items.find((s) => s.id === stores.active)?.name}”. O estoque principal será aberto no lugar.`,
+        );
+        opened = await openStore(MAIN);
+      }
+      if (!opened) {
         quitting = true;
         app.quit();
         return;
       }
-      service.set("dataFile", path);
-      backups = new Backups(service, path);
-      excel = new ExcelBackup(service);
-      if (
-        service.setting("appVersion") &&
-        service.setting("appVersion") !== app.getVersion()
-      )
-        await backups.create("before-update");
-      service.set("appVersion", app.getVersion());
       session.defaultSession.setPermissionRequestHandler(
         (_wc, _perm, callback) => callback(false),
       );
@@ -361,6 +427,36 @@ async function dispatch(command: Command, p: any): Promise<any> {
     app.quit();
     return true;
   }
+  if (command === "useStore") {
+    if (!stores.has(p.id)) throw Error("Estoque não encontrado.");
+    if (p.id === store) return true;
+    await leaveStore();
+    if (!(await openStore(p.id))) throw Error("O estoque não foi trocado.");
+    later(async () => {
+      await updateLogins();
+      await dailyCopies();
+    });
+    return true;
+  }
+  if (command === "createStore") {
+    await leaveStore();
+    const previous = store;
+    const id = randomUUID();
+    stores.add(id, p.name);
+    try {
+      if (!(await openStore(id))) throw Error("O estoque não foi criado.");
+      const result = service.call("setup", p);
+      later(async () => {
+        await updateLogins();
+        await dailyCopies();
+      });
+      return result;
+    } catch (e) {
+      if (store === id) await openStore(previous);
+      stores.discard(id);
+      throw e;
+    }
+  }
   if (["backup", "backupFolder", "restore", "export"].includes(command))
     service.require(command === "export" ? "manage" : "owner");
   if (command === "backup") {
@@ -410,6 +506,7 @@ async function dispatch(command: Command, p: any): Promise<any> {
     });
     if (confirm.response !== 1) return null;
     const restored = await backups.restore(r.filePaths[0]);
+    stores.rename(store, service.settings().name);
     later(updateLogins); // valem os logins e códigos que estavam no backup
     return restored;
   }
@@ -433,14 +530,23 @@ async function dispatch(command: Command, p: any): Promise<any> {
     return { count: rows.length };
   }
   const result = service.call(command, p);
-  if (command === "status") return { ...result, installed: app.isPackaged };
+  if (command === "status")
+    return {
+      ...result,
+      installed: app.isPackaged,
+      store,
+      stores: stores.items.map(({ id, name }) => ({ id, name })),
+    };
+  if (command === "setup" || command === "saveSettings")
+    stores.rename(store, service.settings().name);
   // Primeiro login do dia garante o backup, mesmo com o sistema já aberto.
   if (command === "login")
     later(async () => {
       await dailyCopies();
       await updateLogins();
     });
-  if (["setup", "saveUser", "recover"].includes(command)) later(updateLogins);
+  if (["setup", "saveUser", "createLogin", "recover"].includes(command))
+    later(updateLogins);
   if (command === "closeCash") {
     await backups
       .create("fechamento-de-caixa")

@@ -1043,6 +1043,52 @@ details summary {
   margin: 9px 0 18px;
   padding: 13px;
 }
+.auth-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.auth-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+button.auth-mode {
+  display: block;
+  margin-top: 18px;
+}
+.auth-choices {
+  display: grid;
+  gap: 12px;
+}
+.auth-choices button {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  text-align: left;
+  white-space: normal;
+}
+.auth-choices svg {
+  flex: none;
+  color: var(--primary);
+}
+.auth-choices strong,
+.auth-choices small {
+  display: block;
+}
+.auth-choices strong {
+  font-size: 14px;
+  color: var(--navy);
+}
+.auth-choices small {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #5d6b7a;
+}
 .auth-note {
   display: flex;
   align-items: center;

@@ -23,6 +23,17 @@
   font-size: 13px;
   color: #182b3a;
 }
+/* Na tela larga, fica sobre a metade colorida, sem cobrir o formulário. */
+@media (min-width: 1280px) {
+  #web-test-panel {
+    right: auto;
+    left: calc(48vw - 346px);
+  }
+}
+/* Os logins de teste só existem no estoque principal. */
+:root:not([data-store="principal"]) #web-test-panel {
+  display: none;
+}
 #web-test-panel .toggle {
   width: 100%;
   justify-content: space-between;

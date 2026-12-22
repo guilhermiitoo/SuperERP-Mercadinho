@@ -87,14 +87,27 @@ const date = z
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
   }, "Data inválida");
 const period = z.object({ from: date, to: date });
+const setupSchema = z.object({
+  name: text,
+  login: text,
+  password: z.string().min(8).max(128),
+  timezone: z.string().default("America/Manaus"),
+});
 export const schemas = {
   switchMode: z.object({ demo: z.boolean() }),
   status: z.object({}),
-  setup: z.object({
+  setup: setupSchema,
+  // Estoque separado, com banco próprio, e o login do dono dele.
+  createStore: setupSchema,
+  useStore: z.object({ id: z.string().max(40) }),
+  // Login novo no estoque atual, pela tela de entrada: o dono autoriza com a
+  // senha ou com o código de recuperação dele.
+  createLogin: z.object({
+    authorization: z.string().min(1).max(128),
     name: text,
     login: text,
     password: z.string().min(8).max(128),
-    timezone: z.string().default("America/Manaus"),
+    role: z.enum(["owner", "manager", "operator"]),
   }),
   login: z.object({ login: text, password: z.string().max(128) }),
   logout: z.object({}),

@@ -16,5 +16,8 @@ CUIDADO
   inclusive o dono. Se a pasta estiver na rede, deixe só o dono com acesso a
   ela (peça para quem cuida da rede).
 
+Mais de um estoque?
+  Cada estoque criado tem a sua planilha, na pasta "Loja - (nome)" aqui dentro.
+
 As senhas em si não aparecem: o sistema as guarda embaralhadas e nem ele
 consegue ler de volta.

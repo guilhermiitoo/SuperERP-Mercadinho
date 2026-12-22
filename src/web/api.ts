@@ -4,6 +4,13 @@
 import initSqlJs from "sql.js";
 import { WebDatabase } from "./sqlite";
 import { migrate, VERSION } from "../core/schema";
+import {
+  addStore,
+  MAIN,
+  parseList,
+  renameStore,
+  type StoreList,
+} from "../shared/stores";
 import { Service } from "../core/service";
 import { schemas, type API, type Command } from "../shared/contracts";
 import { receiptHTML } from "../core/receipts";
@@ -18,35 +25,59 @@ const MODE_KEY = "supererp-modo";
 // Na primeira visita abre a demonstração, já com dados de teste. O ambiente
 // real (vazio) fica em "Voltar ao ambiente real", na tela de login.
 export const demo = (localStorage.getItem(MODE_KEY) ?? "demo") === "demo";
-export const storageKey = demo ? "demonstracao" : "real";
+const baseKey = demo ? "demonstracao" : "real";
+// Estoques deste navegador; o principal usa a mesma chave de sempre.
+const LIST_KEY = "supererp-estoques-" + baseKey;
+let stores = parseList(localStorage.getItem(LIST_KEY));
+let store = stores.active;
+const keyOf = (id: string) => (id === MAIN ? baseKey : `${baseKey}-${id}`);
+function saveStores(list: StoreList) {
+  localStorage.setItem(LIST_KEY, JSON.stringify(list));
+  stores = list;
+}
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
-let db: WebDatabase;
-let service: Service;
+let db!: WebDatabase;
+let service!: Service;
 let saved = 0;
 const now = () => new Date().toISOString();
 
 async function persist() {
   if (db.changes() === saved) return;
-  await saveBytes(storageKey, db.bytes());
+  await saveBytes(keyOf(store), db.bytes());
   saved = db.changes();
 }
 
-const ready = (async () => {
-  SQL = await initSqlJs({ locateFile: (file) => file });
-  const bytes = await loadBytes(storageKey);
-  db = new WebDatabase(bytes ? new SQL.Database(bytes) : new SQL.Database());
-  const version = Number(db.prepare("PRAGMA user_version").get().user_version);
+async function openStore(id: string) {
+  const bytes = await loadBytes(keyOf(id));
+  const next = new WebDatabase(
+    bytes ? new SQL.Database(bytes) : new SQL.Database(),
+  );
+  const version = Number(
+    next.prepare("PRAGMA user_version").get().user_version,
+  );
   if (version > VERSION)
     throw Error("Dados criados por uma versão mais nova do SuperERP.");
-  migrate(db);
+  migrate(next);
+  db = next;
+  saved = 0;
+  store = id;
+  document.documentElement.dataset.store = id;
   service = new Service(db, demo);
   service.applyBrandDefaults();
-  if (demo && !service.setting("business")) {
+  if (service.setting("business"))
+    stores = renameStore(stores, id, service.settings().name);
+  saveStores({ ...stores, active: id });
+}
+const ready = (async () => {
+  SQL = await initSqlJs({ locateFile: (file) => file });
+  await openStore(store);
+  if (demo && store === MAIN && !service.setting("business")) {
     busy("Criando dados de teste (30 dias de movimento)…");
     await new Promise((r) => setTimeout(r, 50));
     try {
       seedTestData(service);
+      saveStores(renameStore(stores, store, service.settings().name));
     } finally {
       busy("");
     }
@@ -120,6 +151,30 @@ async function dispatch(command: Command, p: any): Promise<any> {
     localStorage.setItem(MODE_KEY, p.demo ? "demo" : "real");
     location.reload();
     return true;
+  }
+  if (command === "useStore" || command === "createStore") {
+    if (service.user)
+      throw Error("Bloqueie a sessão antes de trocar de estoque.");
+    await persist();
+  }
+  if (command === "useStore") {
+    if (!stores.items.some((s) => s.id === p.id))
+      throw Error("Estoque não encontrado.");
+    if (p.id !== store) await openStore(p.id);
+    return true;
+  }
+  if (command === "createStore") {
+    const before = { stores, store };
+    const id = crypto.randomUUID();
+    saveStores(addStore(stores, id, p.name));
+    try {
+      await openStore(id);
+      return service.call("setup", p);
+    } catch (e) {
+      await openStore(before.store);
+      saveStores(before.stores);
+      throw e;
+    }
   }
   if (["backup", "backupFolder", "restore", "export"].includes(command))
     service.require(command === "export" ? "manage" : "owner");
@@ -200,7 +255,7 @@ async function dispatch(command: Command, p: any): Promise<any> {
       db.bytes() as BlobPart,
       "application/vnd.sqlite3",
     );
-    await saveBytes(storageKey, bytes);
+    await saveBytes(keyOf(store), bytes);
     service.user = null;
     location.reload();
     return true;
@@ -247,7 +302,16 @@ async function dispatch(command: Command, p: any): Promise<any> {
     service.audit("export", p.kind, { rows: rows.length });
     return { count: rows.length };
   }
-  return service.call(command, p);
+  const result = service.call(command, p);
+  if (command === "status")
+    return {
+      ...result,
+      store,
+      stores: stores.items.map(({ id, name }) => ({ id, name })),
+    };
+  if (command === "setup" || command === "saveSettings")
+    saveStores(renameStore(stores, store, service.settings().name));
+  return result;
 }
 
 function friendly(error: unknown) {

@@ -70,9 +70,31 @@ try {
   await login("dono", "mercado123");
   await page.getByRole("button", { name: "Vendas", exact: true }).click();
   await page.getByText("#" + number).waitFor();
+  // Estoque novo e volta para o de antes, com a venda ainda lá.
+  await page.locator(".user-menu").click();
+  await page.screenshot({ path: "test-results/web-login.png" });
+  await page.getByRole("button", { name: "Criar login novo" }).click();
+  await page.getByRole("button", { name: /Criar um estoque novo/ }).click();
+  await page.getByLabel("Nome do estoque novo").fill("Loja 2");
+  await page.getByLabel("Login novo").fill("dona2");
+  await page.getByLabel("Senha (mínimo 8 caracteres)").fill("senha-da-loja2");
+  await page.getByRole("button", { name: "Criar estoque e login" }).click();
+  await page.getByLabel("Guardei o código em local seguro.").check();
+  await page.getByRole("button", { name: "Começar a usar" }).click();
+  await page.locator(".store-label", { hasText: "Loja 2" }).waitFor();
+  await page.reload();
+  await login("dona2", "senha-da-loja2");
+  await page.getByRole("button", { name: "Vendas", exact: true }).click();
+  if (await page.getByText("#" + number).count())
+    throw Error("O estoque novo não pode ver as vendas do outro.");
+  await page.locator(".user-menu").click();
+  await page.getByLabel("Estoque").selectOption({ index: 0 });
+  await login("dono", "mercado123");
+  await page.getByRole("button", { name: "Vendas", exact: true }).click();
+  await page.getByText("#" + number).waitFor();
   if (errors.length) throw Error("Erros na página: " + errors.join(" | "));
   console.log(
-    "Web smoke passed: dados de teste, login, leitor, pagamento, persistência após recarregar.",
+    "Web smoke passed: dados de teste, login, leitor, pagamento, persistência após recarregar, estoque separado.",
   );
 } finally {
   await browser.close();

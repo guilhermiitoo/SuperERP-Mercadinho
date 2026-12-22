@@ -16,6 +16,7 @@ A versão 0.2 registra pagamentos conferidos manualmente e imprime **comprovante
 - Proprietário, gerente e operador; senhas com scrypt; chave individual de recuperação; auditoria.
 - Configuração de nome, logo, cor, fuso, impressão 58/80 mm, vias e impressão automática opcional.
 - Prévia, impressão pelas impressoras do sistema e PDF de venda, devolução e fechamento.
+- Login novo pela tela de entrada: no mesmo estoque (com autorização do dono) ou num estoque novo, com banco, caixa e backup separados.
 - Backup SQLite consistente, cópia diária, destino externo, retenção e restauração controlada.
 - Estoque e histórico de vendas em Excel, todo dia ao abrir, na pasta `Backup` ao lado do sistema (pode ser na rede).
 - Foto quadrada e leve por produto, com enquadramento na própria tela.

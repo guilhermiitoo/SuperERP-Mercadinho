@@ -109,6 +109,23 @@ Depois de entrar, faça nesta ordem:
    operar o caixa. Nunca compartilhe o login do dono.
 5. **Produtos**: cadastre os produtos (um a um ou por **Importar CSV**).
 
+### 4.1 Criar um login novo
+
+Na tela de entrada, clique em **Criar login novo**. O sistema pergunta primeiro
+qual estoque esse login vai usar:
+
+| Escolha | Quando usar | O que acontece |
+|---|---|---|
+| **Usar o mesmo estoque** | Mais uma pessoa vai trabalhar na mesma loja | Mesmos produtos, vendas e caixa. Pede a senha **ou** o código de recuperação do dono |
+| **Criar um estoque novo** | Outra loja, ou começar do zero | Tudo separado e vazio: produtos, vendas, caixa, logins e backup. O estoque atual não muda |
+
+Quando existe mais de um estoque, aparece o campo **Estoque** na tela de entrada.
+Escolha ali em qual você quer entrar; o sistema lembra do último. As cópias do
+estoque novo ficam em `Backup\Loja - (nome)` e a planilha em `Logins\Loja - (nome)`.
+
+> Não dá para juntar dois estoques depois. Para trazer só os produtos de um para o
+> outro, exporte e importe pelo CSV em **Produtos**.
+
 ---
 
 ## 5. Quem pode fazer o quê

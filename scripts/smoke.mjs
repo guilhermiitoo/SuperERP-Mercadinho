@@ -60,7 +60,60 @@ try {
     .toEqual(["Logins do sistema.xlsx"]);
   expect(list("Backup", "Estoque")[0]).toMatch(/^Estoque .*\.xlsx$/);
   expect(list("Backup", "Vendas")[0]).toMatch(/^Vendas .*\.xlsx$/);
-  expect(list("Backup", "Banco de dados")[0]).toMatch(/\.sqlite$/);
+  await expect
+    .poll(() => list("Backup", "Banco de dados")[0] ?? "", { timeout: 20_000 })
+    .toMatch(/\.sqlite$/);
+
+  // Login novo no mesmo estoque: o dono autoriza com a senha dele.
+  page = await app.firstWindow();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Criar login novo").click();
+  await page.screenshot({ path: "test-results/login-novo.png" });
+  await page.getByRole("button", { name: /Usar o mesmo estoque/ }).click();
+  await page.getByLabel("Nome da pessoa").fill("Ana");
+  await page.getByLabel("Login novo").fill("ana");
+  await page.getByLabel("Senha (mínimo 8 caracteres)").fill("senha-da-ana");
+  await page
+    .getByLabel("Senha ou código de recuperação do dono")
+    .fill("teste-local-123");
+  await page.screenshot({ path: "test-results/login-mesmo-estoque.png" });
+  await button("Criar login").click();
+  await page.getByLabel("Guardei o código em local seguro.").check();
+  await button("Voltar para entrar").click();
+  await expect(page.getByLabel("Seu login")).toHaveValue("ana");
+
+  // Estoque novo: separado, com backup e logins na própria pasta.
+  await button("Criar login novo").click();
+  await page.getByRole("button", { name: /Criar um estoque novo/ }).click();
+  await page.getByLabel("Nome do estoque novo").fill("Loja 2");
+  await page.getByLabel("Login novo").fill("dona2");
+  await page.getByLabel("Senha (mínimo 8 caracteres)").fill("senha-da-loja2");
+  await page.screenshot({ path: "test-results/estoque-novo.png" });
+  await button("Criar estoque e login").click();
+  await page.getByLabel("Guardei o código em local seguro.").check();
+  await button("Começar a usar").click();
+  await expect(page.locator(".store-label")).toContainText("Loja 2");
+  await expect
+    .poll(() => list("Logins", "Loja - Loja 2"), { timeout: 20_000 })
+    .toEqual(["Logins do sistema.xlsx"]);
+  await expect
+    .poll(() => list("Backup", "Loja - Loja 2", "Vendas").length)
+    .toBe(1);
+  await page.locator(".user-menu").click();
+  await page
+    .getByLabel("Estoque")
+    .selectOption({ label: "Mercadinho da Família" });
+  await expect(page.getByLabel("Estoque").locator("option:checked")).toHaveText(
+    "Mercadinho da Família",
+  );
+  await page.screenshot({ path: "test-results/escolher-estoque.png" });
+  await page.getByLabel("Seu login").fill("ana");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-da-ana");
+  await button("Entrar").click();
+  await expect(page.locator(".store-label")).toContainText(
+    "Mercadinho da Família",
+  );
   await app.close();
   app = null;
 
@@ -178,7 +231,7 @@ try {
       "Sem cópia automática ao fechar o programa: " + copies().join(", "),
     );
   console.log(
-    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, daily Excel, product photo, receipt editor, isolated preload.",
+    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, daily Excel, product photo, receipt editor, new login, separate stock, isolated preload.",
   );
 } finally {
   if (app) await app.close();
