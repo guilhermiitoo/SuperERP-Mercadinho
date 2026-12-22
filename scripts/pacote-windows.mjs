@@ -1,7 +1,6 @@
 // Monta a pasta "JN Comercial" que vai no .zip para o Windows.
 // Uso: npm run build && npm run pacote   (gera release/JN-Comercial.zip)
-// Precisa do compilador mingw (no Ubuntu: gcc-mingw-w64-x86-64; no Windows: gcc).
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
@@ -36,33 +35,11 @@ const hash = createHash("sha256")
   .digest("hex");
 writeFileSync(join(system, "versao.txt"), `${version} ${hash.slice(0, 16)}`);
 
-const prefix =
-  spawnSync("x86_64-w64-mingw32-windres", ["--version"]).status === 0
-    ? "x86_64-w64-mingw32-"
-    : "";
-mkdirSync("release/tmp");
-run(prefix + "windres", [
-  "-I",
-  "windows",
-  "windows/abrir.rc",
-  "-O",
-  "coff",
-  "-o",
-  "release/tmp/abrir.res",
-]);
-run(prefix + "gcc", [
-  "-O2",
-  "-Wall",
-  "-municode",
-  "-mwindows",
-  "-static",
-  "-s",
-  "windows/abrir.c",
-  "release/tmp/abrir.res",
-  "-o",
-  join(out, "JN Comercial - Caixa.exe"),
-]);
-rmSync("release/tmp", { recursive: true });
+// O .bat não aceita BOM, mas precisa das quebras de linha do Windows.
+writeFileSync(
+  join(out, "JN Comercial - Caixa.bat"),
+  readFileSync("windows/abrir.bat", "utf8").replace(/\r?\n/g, "\r\n"),
+);
 
 // Texto com BOM e quebras do Windows, para abrir certo em qualquer Bloco de Notas.
 const text = (from, to) =>

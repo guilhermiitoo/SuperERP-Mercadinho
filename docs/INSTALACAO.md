@@ -16,7 +16,7 @@ npm run test:ui
 npm run pacote
 ```
 
-O pacote fica em `release/JN Comercial`: extraia o `.zip` e abra o `JN Comercial - Caixa.exe`, sem instalador. O usuário final não precisa instalar Node.js para abrir o aplicativo empacotado. O programa ainda não tem assinatura digital de distribuidor; providenciar assinatura para distribuição comercial.
+O pacote fica em `release/JN Comercial`: extraia o `.zip` e abra o `JN Comercial - Caixa.bat`, sem instalador. O usuário final não precisa instalar Node.js para abrir o aplicativo empacotado. O programa ainda não tem assinatura digital de distribuidor; providenciar assinatura para distribuição comercial.
 
 No GitHub Actions, o workflow de verificação inclui a montagem Windows e upload do artefato `JN-Comercial-Windows`, condicionado ao sucesso. Capturas do smoke test são outro artefato. Não foi feito deploy público.
 

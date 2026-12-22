@@ -400,6 +400,7 @@ tiver certeza.
 | "Não encontrei a pasta Sistema" | O `.zip` não foi extraído inteiro, ou o programa foi tirado da pasta. Extraia de novo. |
 | "O caixa já é usado no computador…" | Outro computador é o dono desta pasta. Clique em **Sair** e use o outro, a menos que este vá substituí-lo. |
 | Aviso amarelo de backup em Excel | A pasta de backup não respondeu. Confira a rede; o sistema tenta de novo sozinho. |
+| O antivírus bloqueou o programa | Acontece com programa novo sem assinatura digital. Em computador da empresa, peça à TI para liberar. Não desligue o antivírus. |
 | "O Windows protegeu o computador" | **Mais informações → Executar assim mesmo**. |
 | O programa "não abre" ao clicar de novo | Ele já está aberto: procure na barra de tarefas. Só abre uma vez. |
 | Leitor não lança o produto | Clique na barra de leitura (ou aperte **F2**) e passe de novo. Confira se o código de barras está cadastrado no produto. |

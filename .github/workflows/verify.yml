@@ -43,6 +43,15 @@ jobs:
           New-SmbShare -Name jn -Path (Resolve-Path release).Path -FullAccess Everyone
           net use S: \\localhost\jn
           node scripts/smoke-pacote.mjs "S:\JN Comercial"
+      - name: Abrir o pacote no disco C, com caminho complicado
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force "$env:APPDATA\supererp-mercadinho"
+          $destino = "C:\Teste Local (C) & Cia"
+          New-Item -ItemType Directory $destino | Out-Null
+          robocopy "release\JN Comercial\Sistema" "$destino\JN Comercial\Sistema" /E /NFL /NDL /NJH /NJS /NP
+          Copy-Item "release\JN Comercial\JN Comercial - Caixa.bat" "$destino\JN Comercial"
+          node scripts/smoke-pacote.mjs "$destino\JN Comercial"
       - uses: actions/upload-artifact@v4
         with:
           name: JN-Comercial-Windows

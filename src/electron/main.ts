@@ -39,7 +39,7 @@ if (process.env.SUPERERP_TEST_DATA && !app.isPackaged) {
 } else if (demo) app.setPath("userData", app.getPath("userData") + "-demo");
 mkdirSync(app.getPath("userData"), { recursive: true });
 /**
- * Pasta do sistema: onde ficam o "JN Comercial - Caixa.exe" e as pastas Backup
+ * Pasta do sistema: onde ficam o "JN Comercial - Caixa.bat" e as pastas Backup
  * e Logins. Pode estar na rede; nesse caso o abridor informa o caminho, porque
  * o programa em si roda de uma cópia neste computador.
  */

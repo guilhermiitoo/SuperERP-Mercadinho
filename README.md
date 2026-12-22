@@ -67,7 +67,7 @@ npm run test:ui
 npm run pacote
 ```
 
-`npm run pacote` monta `release/JN Comercial` (e o `.zip`, no Linux): um `JN Comercial - Caixa.exe` do lado de fora e as pastas Backup, Logins, Manual e Sistema. Precisa do compilador mingw para o abridor (`windows/abrir.c`). Quando a pasta está na rede ou em pendrive, o abridor roda o programa de uma cópia em `%LOCALAPPDATA%\JN Comercial\Sistema`. `test:ui` abre o Electron, percorre o caixa e salva capturas em `test-results/`.
+`npm run pacote` monta `release/JN Comercial` (e o `.zip`, no Linux): o `JN Comercial - Caixa.bat` do lado de fora e as pastas Backup, Logins, Manual e Sistema. O `.bat` vem de `windows/abrir.bat`. Quando a pasta está na rede ou em pendrive, ele roda o programa de uma cópia em `%LOCALAPPDATA%\JN Comercial\Sistema`. `test:ui` abre o Electron, percorre o caixa e salva capturas em `test-results/`.
 
 O workflow `Verificar aplicativo` repete tudo num Windows e abre o pacote por uma unidade de rede (`scripts/smoke-pacote.mjs`).
 

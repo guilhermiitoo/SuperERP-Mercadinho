@@ -1,4 +1,4 @@
-// Testa o pacote como o cliente usa: abre pelo .exe de fora (a pasta pode estar
+// Testa o pacote como o cliente usa: abre pelo .bat de fora (a pasta pode estar
 // numa unidade de rede), configura a loja e confere Backup e Logins na pasta.
 // Uso (Windows): node scripts/smoke-pacote.mjs "S:\JN Comercial"
 import { chromium } from "@playwright/test";
@@ -8,8 +8,7 @@ import { join } from "node:path";
 
 const root = process.argv[2];
 const port = 9333;
-const exe = join(root, "JN Comercial - Caixa.exe");
-const [cmd, ...first] = process.env.WINE ? ["wine", exe] : [exe];
+const bat = join(root, "JN Comercial - Caixa.bat");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, check, seconds = 120) {
   for (const end = Date.now() + seconds * 1000; Date.now() < end;) {
@@ -32,10 +31,11 @@ const list = (dir) => {
 };
 async function open() {
   const started = Date.now();
-  spawn(cmd, [...first, `--remote-debugging-port=${port}`], {
-    detached: true,
-    stdio: "ignore",
-  }).unref();
+  spawn(
+    "cmd.exe",
+    ["/d", "/s", "/c", `""${bat}" --remote-debugging-port=${port}"`],
+    { detached: true, stdio: "ignore", windowsVerbatimArguments: true },
+  ).unref();
   const browser = await until("o sistema abrir", () =>
     chromium.connectOverCDP(`http://127.0.0.1:${port}`),
   );
@@ -72,8 +72,9 @@ if (process.platform === "win32") {
     .toString()
     .trim();
   console.log("Rodando de:", path);
-  if (process.env.REDE && !path.startsWith(process.env.LOCALAPPDATA))
-    throw Error("Na rede, deveria rodar da cópia local.");
+  const expected = process.env.REDE ? process.env.LOCALAPPDATA : root;
+  if (!path.toLowerCase().startsWith(expected.toLowerCase()))
+    throw Error("Rodou do lugar errado; esperado em " + expected);
 }
 let { page } = app;
 await page.getByLabel("Nome do estabelecimento").fill("JN Comercial");
