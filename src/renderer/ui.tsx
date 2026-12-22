@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { X, LoaderCircle } from "lucide-react";
 import { decimal, money } from "../shared/contracts";
+import type { ReceiptLayout } from "../shared/receipt-layout";
 export const api = window.erp;
 export const methods: Record<string, string> = {
   cash: "Dinheiro",
@@ -239,10 +240,12 @@ export function AmountDialog({
 export function Receipt({
   kind,
   id,
+  layout,
   onClose,
 }: {
-  kind: "sale" | "cash" | "return" | "test";
+  kind: "sale" | "cash" | "return" | "test" | "layout";
   id: string;
+  layout?: ReceiptLayout;
   onClose: () => void;
 }) {
   const [html, setHtml] = useState(""),
@@ -250,24 +253,28 @@ export function Receipt({
   const task = useTask();
   React.useEffect(() => {
     api
-      .call("receipt", { kind, id, mode: "preview" })
+      .call("receipt", { kind, id, mode: "preview", layout })
       .then((r) => setHtml(r.html))
       .catch((e) => task.setError(e.message));
   }, [id, kind]);
   const print = (mode: "print" | "pdf") =>
     task.run(async () => {
-      const r = await api.call("receipt", { kind, id, mode });
+      const r = await api.call("receipt", { kind, id, mode, layout });
       if (r) setMessage(r.message);
     });
   return (
     <Modal
-      title="Comprovante não fiscal"
-      subtitle="A venda já está salva. Imprimir novamente não gera nova cobrança."
+      title={layout ? "Teste do modelo" : "Comprovante não fiscal"}
+      subtitle={
+        layout
+          ? "Venda de exemplo, só para conferir como fica no papel."
+          : "A venda já está salva. Imprimir novamente não gera nova cobrança."
+      }
       onClose={onClose}
     >
       <iframe
         title="Prévia do comprovante"
-        sandbox=""
+        sandbox="allow-same-origin"
         srcDoc={html}
         className="receipt"
       />

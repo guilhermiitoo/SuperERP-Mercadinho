@@ -1,11 +1,6 @@
 import { _electron as electron, expect } from "@playwright/test";
-import {
-  mkdtempSync,
-  mkdirSync,
-  rmSync,
-  readdirSync,
-  existsSync,
-} from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -41,9 +36,31 @@ try {
   await expect(
     page.getByRole("heading", { name: "Vamos vender?" }),
   ).toBeVisible();
-  const backupsReal = join(realDir, "Documentos", "JN Comercial", "Backups");
-  if (!existsSync(backupsReal))
-    throw Error("Pasta de cópias não foi criada em Documentos.");
+  await app.close();
+  app = null;
+  // Abrir de novo, em outro dia: o backup e a lista de logins saem sozinhos,
+  // antes de alguém entrar.
+  const system = join(realDir, "Documentos", "JN Comercial");
+  rmSync(join(system, "Backup"), { recursive: true, force: true });
+  rmSync(join(system, "Logins"), { recursive: true, force: true });
+  const db = new DatabaseSync(join(realDir, "data", "mercadinho.sqlite"));
+  db.exec("DELETE FROM settings WHERE key IN ('excelStatus','backupStatus')");
+  db.close();
+  app = await launch(realDir);
+  await (await app.firstWindow()).getByLabel("Seu login").waitFor();
+  const list = (...dir) => {
+    try {
+      return readdirSync(join(system, ...dir));
+    } catch {
+      return [];
+    }
+  };
+  await expect
+    .poll(() => list("Logins"), { timeout: 20_000 })
+    .toEqual(["Logins do sistema.xlsx"]);
+  expect(list("Backup", "Estoque")[0]).toMatch(/^Estoque .*\.xlsx$/);
+  expect(list("Backup", "Vendas")[0]).toMatch(/^Vendas .*\.xlsx$/);
+  expect(list("Backup", "Banco de dados")[0]).toMatch(/\.sqlite$/);
   await app.close();
   app = null;
 
@@ -57,6 +74,47 @@ try {
   await expect(
     page.getByRole("heading", { name: "Vamos vender?" }),
   ).toBeVisible();
+  // Foto do produto
+  await page.getByRole("button", { name: "Produtos", exact: true }).click();
+  await page.getByLabel("Buscar produto").fill("Arroz branco tipo 1 5 kg");
+  await page.getByRole("button", { name: /^Editar Arroz branco/ }).click();
+  await page
+    .getByLabel("Arquivo da foto do produto")
+    .setInputFiles(process.env.FOTO ?? "build/jn-logo.png");
+  await expect(page.getByLabel(/Prévia da foto/)).toBeVisible();
+  await page.screenshot({ path: "test-results/foto.png" });
+  await page.getByRole("button", { name: "Salvar produto" }).click();
+  await expect(page.locator(".photo-thumb img")).toHaveCount(1);
+
+  // Modelo de comprovante: mudar um texto, arrastar e usar nas vendas
+  await page.getByRole("button", { name: "Configurações" }).click();
+  await page.getByRole("button", { name: "Criar modelo" }).click();
+  const editor = page.getByRole("dialog", { name: "Editor do comprovante" });
+  await editor.getByRole("button", { name: "Texto", exact: true }).click();
+  const added = editor.getByRole("button", { name: "Texto: Escreva aqui" });
+  await added.dblclick();
+  await editor.getByLabel("Escrever texto").fill("Obrigado, volte sempre!");
+  await page.keyboard.press("Escape");
+  const thanks = editor.getByRole("button", { name: /volte sempre/ });
+  const before = await thanks.boundingBox();
+  await page.mouse.move(before.x + 40, before.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 40, before.y + 45, { steps: 5 });
+  await page.mouse.up();
+  const after = await thanks.boundingBox();
+  if (after.y - before.y < 25) throw Error("O texto não acompanhou o mouse.");
+  await page.screenshot({ path: "test-results/editor.png" });
+  await editor
+    .getByRole("button", { name: "Salvar e usar nas vendas" })
+    .click();
+  await expect(editor.getByText(/próximas vendas/)).toBeVisible();
+  await editor.getByRole("button", { name: "Voltar" }).click();
+  await page.screenshot({
+    path: "test-results/configuracoes.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Caixa", exact: true }).click();
+
   const scan = page.getByLabel("Pesquisar produto ou ler código");
   await scan.fill(ean("7891" + "7919".padStart(8, "0")));
   await scan.press("Enter");
@@ -71,6 +129,9 @@ try {
   await page.getByRole("button", { name: "Confirmar venda" }).click();
   await expect(
     page.getByRole("dialog", { name: "Comprovante não fiscal" }),
+  ).toBeVisible();
+  await expect(
+    page.frameLocator("iframe").getByText("Obrigado, volte sempre!"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/comprovante.png" });
   await page.getByRole("button", { name: "Fechar", exact: true }).click();
@@ -93,6 +154,7 @@ try {
     "Documentos",
     "JN Comercial",
     "Backups da demonstração",
+    "Banco de dados",
   );
   const copies = () =>
     readdirSync(backupsDemo).filter((n) => n.endsWith(".sqlite"));
@@ -116,7 +178,7 @@ try {
       "Sem cópia automática ao fechar o programa: " + copies().join(", "),
     );
   console.log(
-    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, isolated preload.",
+    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, daily Excel, product photo, receipt editor, isolated preload.",
   );
 } finally {
   if (app) await app.close();

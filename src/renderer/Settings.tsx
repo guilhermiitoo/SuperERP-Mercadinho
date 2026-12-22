@@ -8,6 +8,8 @@ import {
   Download,
   RotateCcw,
   Plus,
+  FileSpreadsheet,
+  ReceiptText,
 } from "lucide-react";
 import type { Settings as BusinessSettings, User } from "../shared/contracts";
 import {
@@ -21,6 +23,8 @@ import {
   Badge,
   Receipt,
 } from "./ui";
+import { ReceiptEditor } from "./ReceiptEditor";
+import { defaultLayout, type ReceiptLayout } from "../shared/receipt-layout";
 export function Settings({
   data,
   refresh,
@@ -207,7 +211,9 @@ export function Settings({
             <p>
               Cada venda é gravada na hora, neste computador. As cópias de
               segurança são automáticas: ao abrir o programa, a cada 2 horas com
-              movimento, a cada fechamento de caixa e ao fechar o programa.
+              movimento, a cada fechamento de caixa e ao fechar o programa. Todo
+              dia, ao abrir, o estoque e o histórico de vendas também são salvos
+              em Excel na pasta de backup.
             </p>
           ) : (
             <p>
@@ -246,8 +252,53 @@ export function Settings({
                 {data.externalFolder || "Nenhuma pasta configurada"}
               </p>
             )}
+            <p>
+              Último Excel:{" "}
+              {data.excel?.at
+                ? new Date(data.excel.at).toLocaleString("pt-BR", {
+                    timeZone: cfg.timezone,
+                  })
+                : "Pendente"}
+            </p>
+            {data.excel?.error && (
+              <div className="alert warning">{data.excel.error}</div>
+            )}
             {data.backup?.externalError && (
               <div className="alert warning">{data.backup.externalError}</div>
+            )}
+          </div>
+          <div className="row-actions wrap">
+            <button
+              type="button"
+              disabled={task.busy}
+              onClick={() =>
+                task.run(async () => {
+                  const r = await api.call("excel", {});
+                  await refresh();
+                  if (r.error) throw Error(r.error);
+                  setMessage(
+                    data.dataFile
+                      ? "Estoque e vendas salvos em Excel na pasta de backup."
+                      : "Planilhas de estoque e vendas baixadas.",
+                  );
+                })
+              }
+            >
+              <FileSpreadsheet size={16} />
+              Gerar Excel agora
+            </button>
+            {data.dataFile && (
+              <button
+                type="button"
+                onClick={() =>
+                  task.run(async () => {
+                    await api.call("openBackupFolder", {});
+                  })
+                }
+              >
+                <FolderOpen size={16} />
+                Abrir pasta de backup
+              </button>
             )}
           </div>
           {owner && (
@@ -363,6 +414,13 @@ export function Settings({
           </button>
         </section>
       </div>
+      {owner && (
+        <Layouts
+          business={data.settings}
+          onError={task.setError}
+          onMessage={setMessage}
+        />
+      )}
       <section className="panel padded section-gap">
         <h2>Integrações · próxima etapa</h2>
         <p>
@@ -405,6 +463,131 @@ export function Settings({
         </Modal>
       )}
     </>
+  );
+}
+/** Modelos do comprovante: escolher qual sai nas vendas e abrir o editor. */
+function Layouts({
+  business,
+  onError,
+  onMessage,
+}: {
+  business: BusinessSettings;
+  onError: (text: string) => void;
+  onMessage: (text: string) => void;
+}) {
+  const [saved, setSaved] = useState<{
+      active: string;
+      items: ReceiptLayout[];
+    }>({ active: "", items: [] }),
+    [editing, setEditing] = useState<ReceiptLayout | null>(null);
+  const load = async () => setSaved(await api.call("layouts", {}));
+  useEffect(() => {
+    load().catch((e) => onError(e.message));
+  }, []);
+  const run = (work: () => Promise<unknown>, done = "") => {
+    onError("");
+    work()
+      .then(load)
+      .then(() => onMessage(done))
+      .catch((e) => onError(e.message));
+  };
+  const freeName = (base: string) => {
+    let name = base;
+    for (let i = 2; saved.items.some((l) => l.name === name); i++)
+      name = `${base} ${i}`;
+    return name;
+  };
+  const printable = Number(business.paper) - business.margin * 2;
+  const row = (id: string, name: string, layout?: ReceiptLayout) => (
+    <li key={id} className="layout-row">
+      <strong>{name}</strong>
+      {saved.active === id ? (
+        <Badge tone="green">Em uso</Badge>
+      ) : (
+        <button
+          aria-label={`Usar ${name}`}
+          onClick={() =>
+            run(
+              () => api.call("useLayout", { id }),
+              `“${name}” será usado nas próximas vendas.`,
+            )
+          }
+        >
+          Usar
+        </button>
+      )}
+      <span className="row-actions">
+        {layout && (
+          <button
+            aria-label={`Editar ${name}`}
+            onClick={() => setEditing(layout)}
+          >
+            Editar
+          </button>
+        )}
+        <button
+          aria-label={`Copiar ${name}`}
+          onClick={() =>
+            setEditing({
+              ...(layout ?? defaultLayout(printable)),
+              id: crypto.randomUUID(),
+              name: freeName(layout ? `${name} (cópia)` : "Meu modelo"),
+            })
+          }
+        >
+          {layout ? "Copiar" : "Editar uma cópia"}
+        </button>
+        {layout && (
+          <button
+            className="danger-text"
+            aria-label={`Excluir ${name}`}
+            onClick={() => {
+              if (confirm(`Excluir o modelo “${name}”?`))
+                run(() => api.call("deleteLayout", { id }), "Modelo excluído.");
+            }}
+          >
+            Excluir
+          </button>
+        )}
+      </span>
+    </li>
+  );
+  return (
+    <section className="panel padded section-gap">
+      <div className="section-heading">
+        <h2>
+          <ReceiptText size={20} /> Modelo do comprovante
+        </h2>
+        <button
+          className="primary"
+          onClick={() =>
+            setEditing({
+              ...defaultLayout(printable),
+              name: freeName("Meu modelo"),
+            })
+          }
+        >
+          <Plus size={16} />
+          Criar modelo
+        </button>
+      </div>
+      <p>
+        Escolha o que sai impresso em cada venda. Você pode mudar textos,
+        posições, letras e imagens, e guardar vários modelos.
+      </p>
+      <ul className="layout-list">
+        {row("", "Modelo padrão")}
+        {saved.items.map((l) => row(l.id, l.name, l))}
+      </ul>
+      {editing && (
+        <ReceiptEditor
+          initial={editing}
+          business={business}
+          onClose={() => setEditing(null)}
+          onSaved={load}
+        />
+      )}
+    </section>
   );
 }
 function UserDialog({

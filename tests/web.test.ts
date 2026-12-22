@@ -3,7 +3,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import initSqlJs from "sql.js";
 import { WebDatabase } from "../src/web/sqlite";
-import { SCHEMA } from "../src/core/schema";
+import { migrate } from "../src/core/schema";
 import { Service } from "../src/core/service";
 import { seedTestData, TEST_LOGINS, ean13, SAMPLE_CSV } from "../src/web/seed";
 import * as web from "../src/web/passwords";
@@ -15,7 +15,7 @@ before(async () => {
 });
 const fresh = () => {
   const db = new WebDatabase(new SQL.Database());
-  db.exec(SCHEMA);
+  migrate(db);
   return db;
 };
 

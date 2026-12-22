@@ -4,12 +4,20 @@ import {
   existsSync,
   renameSync,
   unlinkSync,
-  copyFileSync,
   readdirSync,
 } from "node:fs";
+import { access, copyFile, mkdir } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
+import { withTimeout } from "./excel-backup";
 import { openDatabase, VERSION } from "./database";
 import { Service } from "./service";
+/** Subpasta das cópias completas, dentro da pasta de backup. */
+export const DATABASE_FOLDER = "Banco de dados";
+/** Data (ISO) da última alteração de dados; entradas e backups não contam. */
+export const lastChange = (s: Service): string | null =>
+  s.get(
+    "SELECT MAX(created) AS t FROM audit WHERE action<>'login' AND action NOT LIKE 'backup.%'",
+  )?.t ?? null;
 export class Backups {
   constructor(
     public service: Service,
@@ -42,13 +50,19 @@ export class Backups {
     const external = s.setting("externalFolder", "");
     if (external) {
       try {
-        if (!existsSync(external)) throw Error("Destino externo indisponível.");
-        copyFileSync(file, join(external, name));
+        const target = join(external, DATABASE_FOLDER);
+        await withTimeout(
+          (async () => {
+            await access(external);
+            await mkdir(target, { recursive: true });
+            await copyFile(file, join(target, name));
+          })(),
+        );
         status.external = new Date().toISOString();
-        this.prune(external, s.settings().retention);
+        this.prune(target, s.settings().retention);
       } catch {
         status.externalError =
-          "Não foi possível copiar para o destino externo. Verifique o pendrive/pasta.";
+          "Não foi possível copiar para o destino externo. Verifique a rede, o pendrive ou a pasta.";
       }
     }
     this.prune(dir, s.settings().retention);
@@ -72,20 +86,12 @@ export class Backups {
         /* next backup retries retention */
       }
   }
-  /** Data (ISO) da última alteração de dados; entradas e backups não contam. */
-  lastChange(): string | null {
-    return (
-      this.service.get(
-        "SELECT MAX(created) AS t FROM audit WHERE action NOT IN ('login','backup.create','backup.destination')",
-      )?.t ?? null
-    );
-  }
   /** Houve movimento desde a última cópia? */
   pending() {
     const s = this.service;
     if (!s.setting("business")) return false;
     const last = s.setting("backupStatus")?.local;
-    const change = this.lastChange();
+    const change = lastChange(s);
     return !!change && (!last || change > last);
   }
   /** Cópia automática com o programa aberto: a cada `hours` horas, se houve movimento. */
@@ -120,11 +126,11 @@ export class Backups {
           .integrity_check !== "ok"
       )
         throw Error("Backup corrompido.");
-      if (
-        Number(
-          (candidate.prepare("PRAGMA user_version").get() as any).user_version,
-        ) !== VERSION
-      )
+      // Cópias de versões anteriores servem: o banco é atualizado ao abrir.
+      const version = Number(
+        (candidate.prepare("PRAGMA user_version").get() as any).user_version,
+      );
+      if (version < 1 || version > VERSION)
         throw Error("Versão do backup incompatível.");
       for (const table of [
         "settings",

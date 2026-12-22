@@ -3,12 +3,13 @@
 // Este módulo precisa ser importado ANTES das telas (src/renderer).
 import initSqlJs from "sql.js";
 import { WebDatabase } from "./sqlite";
-import { SCHEMA, VERSION } from "../core/schema";
+import { migrate, VERSION } from "../core/schema";
 import { Service } from "../core/service";
 import { schemas, type API, type Command } from "../shared/contracts";
 import { receiptHTML } from "../core/receipts";
 import { exportCSV } from "../core/csv";
 import { exportRows } from "../core/exports";
+import { salesWorkbook, stockWorkbook } from "../core/spreadsheets";
 import { loadBytes, saveBytes } from "./storage";
 import { seedTestData } from "./seed";
 import { busy, showTestPanel } from "./panel";
@@ -38,7 +39,7 @@ const ready = (async () => {
   const version = Number(db.prepare("PRAGMA user_version").get().user_version);
   if (version > VERSION)
     throw Error("Dados criados por uma versão mais nova do SuperERP.");
-  if (version < VERSION) db.exec(SCHEMA);
+  migrate(db);
   service = new Service(db, demo);
   service.applyBrandDefaults();
   if (demo && !service.setting("business")) {
@@ -136,7 +137,25 @@ async function dispatch(command: Command, p: any): Promise<any> {
     service.audit("backup.create", name, { reason: "manual", web: true });
     return status;
   }
-  if (command === "backupFolder")
+  if (command === "excel") {
+    service.require("manage");
+    const type =
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    download(
+      `Estoque ${stamp()}.xlsx`,
+      stockWorkbook(service) as BlobPart,
+      type,
+    );
+    download(
+      `Vendas ${stamp()}.xlsx`,
+      salesWorkbook(service) as BlobPart,
+      type,
+    );
+    const status = { at: now(), error: "" };
+    service.set("excelStatus", status);
+    return status;
+  }
+  if (["backupFolder", "openBackupFolder"].includes(command))
     throw Error(
       "No navegador, o backup é baixado como arquivo (pasta Downloads). Depois, copie esse arquivo para um pendrive ou para a nuvem.",
     );
@@ -197,7 +216,7 @@ async function dispatch(command: Command, p: any): Promise<any> {
       p.kind,
       p.id,
     );
-    const html = receiptHTML(service, p.kind, p.id, copy);
+    const html = receiptHTML(service, p.kind, p.id, copy, p.layout);
     if (p.mode === "preview") return { html };
     await printHTML(html);
     const status = p.mode === "pdf" ? "pdf" : "submitted";

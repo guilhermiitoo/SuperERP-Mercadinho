@@ -1,6 +1,6 @@
 {
   "name": "supererp-mercadinho",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Caixa local e gestão para pequenos mercados",
   "author": "SuperERP",
@@ -15,7 +15,8 @@
     "dist:win": "npm run build && electron-builder --win nsis",
     "dist:linux": "npm run build && electron-builder --linux dir",
     "build:web": "node scripts/build-web.mjs",
-    "test:web": "node scripts/smoke-web.mjs"
+    "test:web": "node scripts/smoke-web.mjs",
+    "pacote": "node scripts/pacote-windows.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.577.0",
@@ -35,6 +36,7 @@
     "electron": "45.3.2",
     "electron-builder": "^26.0.0",
     "esbuild": "^0.27.0",
+    "fflate": "^0.8.4",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "sql.js": "^1.17.0",
@@ -72,6 +74,10 @@
     "linux": {
       "target": "dir",
       "icon": "build/icon.png"
-    }
+    },
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ]
   }
 }

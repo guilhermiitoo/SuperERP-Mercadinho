@@ -5,23 +5,28 @@ import {
   dialog,
   session,
   protocol,
+  shell,
 } from "electron";
 import { readFile } from "node:fs/promises";
 import { extname, normalize, sep } from "node:path";
-import { join, dirname } from "node:path";
+import { basename, join, dirname } from "node:path";
 import {
   writeFileSync,
   mkdirSync,
   appendFileSync,
   existsSync,
+  readFileSync,
   statSync,
   renameSync,
 } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { hostname } from "node:os";
 import { openDatabase } from "../core/database";
 import { Service } from "../core/service";
 import { Backups } from "../core/backups";
+import { ExcelBackup, saveLogins } from "../core/excel-backup";
 import { schemas, type Command } from "../shared/contracts";
+import type { ReceiptLayout } from "../shared/receipt-layout";
 import { receiptHTML } from "../core/receipts";
 import { exportCSV } from "../core/csv";
 import { exportRows } from "../core/exports";
@@ -33,6 +38,106 @@ if (process.env.SUPERERP_TEST_DATA && !app.isPackaged) {
   app.setPath("documents", join(process.env.SUPERERP_TEST_DATA, "Documentos"));
 } else if (demo) app.setPath("userData", app.getPath("userData") + "-demo");
 mkdirSync(app.getPath("userData"), { recursive: true });
+/**
+ * Pasta do sistema: onde ficam o "JN Comercial - Caixa.exe" e as pastas Backup
+ * e Logins. Pode estar na rede; nesse caso o abridor informa o caminho, porque
+ * o programa em si roda de uma cópia neste computador.
+ */
+function systemFolder() {
+  const arg = process.argv.find((a) => a.startsWith("--pasta="))?.slice(8);
+  if (arg) return /^[a-z]:$/i.test(arg) ? arg + "\\" : arg;
+  if (!app.isPackaged) return join(app.getPath("documents"), "JN Comercial");
+  const dir = dirname(process.execPath);
+  return basename(dir).toLowerCase() === "sistema" ? dirname(dir) : dir;
+}
+/** Usa a pasta Backup ao lado do sistema, a menos que o dono tenha escolhido outra. */
+function prepareBackupFolder() {
+  const folder = demo
+    ? join(app.getPath("documents"), "JN Comercial", "Backups da demonstração")
+    : join(systemFolder(), "Backup");
+  const current = service.setting("externalFolder", "");
+  const automatic = [
+    "",
+    service.setting("autoFolder", ""),
+    // Pasta que a versão 0.1 criava sozinha.
+    join(app.getPath("documents"), "JN Comercial", "Backups"),
+  ];
+  if (automatic.includes(current)) {
+    service.set("externalFolder", folder);
+    service.set("autoFolder", folder);
+  }
+  try {
+    // Recria se alguém apagou; numa pasta escolhida pelo dono, não mexe.
+    if (service.setting("externalFolder") === folder)
+      mkdirSync(folder, { recursive: true });
+  } catch {
+    /* Rede fora do ar: o aviso aparece quando a cópia do dia falhar. */
+  }
+}
+/**
+ * O sistema é de um computador só: as vendas ficam nele. Se a pasta (na rede)
+ * já pertence a outro, abrir aqui começaria do zero e escreveria por cima dos
+ * backups, então pergunta antes. Devolve false para sair.
+ */
+async function confirmComputer() {
+  const file = join(systemFolder(), "Backup", "Computador do caixa.txt");
+  const id = service.setting("installId") ?? randomUUID();
+  service.set("installId", id);
+  let saved = "";
+  try {
+    saved = readFileSync(file, "utf8");
+  } catch {
+    /* Primeiro uso, ou rede fora do ar. */
+  }
+  if (saved.includes(id)) return true;
+  const other = /^Computador: (.+?)\r?$/m.exec(saved)?.[1];
+  if (other && other !== hostname()) {
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      title: "JN Comercial - Caixa",
+      message: `O caixa já é usado no computador “${other}”.`,
+      detail:
+        "As vendas ficam gravadas naquele computador. Aqui o sistema começaria vazio e os backups novos ficariam no lugar dos dele.\n\nContinue só se este computador vai substituir o outro. Depois, use Configurações > Restaurar para trazer os dados.",
+      buttons: ["Sair", "Usar neste computador"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response !== 1) return false;
+  }
+  try {
+    writeFileSync(
+      file,
+      `Computador: ${hostname()}\r\nCódigo: ${id}\r\n\r\nNão apague: evita que dois computadores usem a mesma pasta de backup.\r\n`,
+    );
+  } catch {
+    /* Rede fora do ar: grava na próxima vez. */
+  }
+  return true;
+}
+const updateLogins = () =>
+  demo
+    ? Promise.resolve()
+    : saveLogins(service, join(systemFolder(), "Logins")).catch((e) =>
+        logTechnical("logins", e),
+      );
+/** Cópias do dia: banco completo e planilhas. */
+const dailyCopies = () =>
+  backups
+    .daily()
+    .catch(() =>
+      service.set(
+        "backupWarning",
+        "Falha na cópia diária. Faça um backup manual.",
+      ),
+    )
+    .then(() => excel.daily());
+/** Agenda depois da operação atual, sem fazer a tela esperar. */
+function later(work: () => Promise<unknown>) {
+  setImmediate(() => {
+    queue = queue.then(work).catch((e) => logTechnical("background", e));
+  });
+}
 function logTechnical(command: string, error: unknown) {
   try {
     const dir = join(app.getPath("userData"), "logs");
@@ -87,6 +192,9 @@ const locked = app.requestSingleInstanceLock();
 let window: BrowserWindow;
 let service: Service;
 let backups: Backups;
+let excel: ExcelBackup;
+let excelRetry = 0;
+let quitting = false;
 let queue: Promise<unknown> = Promise.resolve();
 let timer: NodeJS.Timeout;
 if (!locked) app.quit();
@@ -98,33 +206,21 @@ else
       service.applyBrandDefaults();
       // Demonstração já nasce com os dados de teste (os mesmos da versão web).
       if (demo && !service.setting("business")) seedTestData(service);
-      // Pasta de cópias visível, em Documentos, criada automaticamente.
-      // O proprietário pode trocar por um pendrive em Configurações.
-      if (!service.setting("externalFolder")) {
-        const folder = join(
-          app.getPath("documents"),
-          "JN Comercial",
-          demo ? "Backups da demonstração" : "Backups",
-        );
-        mkdirSync(folder, { recursive: true });
-        service.set("externalFolder", folder);
+      prepareBackupFolder();
+      if (!demo && !(await confirmComputer())) {
+        quitting = true;
+        app.quit();
+        return;
       }
       service.set("dataFile", path);
       backups = new Backups(service, path);
+      excel = new ExcelBackup(service);
       if (
         service.setting("appVersion") &&
         service.setting("appVersion") !== app.getVersion()
       )
         await backups.create("before-update");
       service.set("appVersion", app.getVersion());
-      await backups
-        .daily()
-        .catch(() =>
-          service.set(
-            "backupWarning",
-            "Falha na cópia diária. Faça um backup manual.",
-          ),
-        );
       session.defaultSession.setPermissionRequestHandler(
         (_wc, _perm, callback) => callback(false),
       );
@@ -181,11 +277,22 @@ else
         return task;
       });
       await window.loadURL(expected);
+      // Ao abrir: backup do dia (com a tela já na frente do operador).
+      later(async () => {
+        await dailyCopies();
+        await updateLogins();
+      });
       // A cada minuto: cópia do dia e cópia a cada 2 horas se houve movimento.
       timer = setInterval(() => {
         queue = queue
           .then(() => backups.daily())
           .then(() => backups.periodic(2))
+          .then(async () => {
+            // Virou o dia com o sistema aberto, ou a rede estava fora do ar.
+            if (Date.now() < excelRetry) return;
+            const status = await excel.daily();
+            if (status?.error) excelRetry = Date.now() + 10 * 60_000;
+          })
           .catch(() =>
             service.set(
               "backupWarning",
@@ -202,7 +309,7 @@ else
         "Não foi possível abrir o SuperERP",
         message +
           (/ERR_FAILED|ERR_FILE/.test(message) || network
-            ? "\n\nO programa precisa estar no disco do computador (C:). Instale pelo instalador ou copie a pasta para o C: e abra de lá — não abra de pendrive nem de unidade de rede."
+            ? "\n\nO programa precisa estar no disco do computador (C:). Abra pelo “JN Comercial - Caixa”, que fica fora da pasta Sistema."
             : ""),
       );
       app.quit();
@@ -215,7 +322,6 @@ app.on("second-instance", () => {
   }
 });
 app.on("window-all-closed", () => app.quit());
-let quitting = false;
 app.on("before-quit", (event) => {
   clearInterval(timer);
   if (!quitting) {
@@ -223,6 +329,8 @@ app.on("before-quit", (event) => {
     // Antes de sair: termina o que está em andamento e faz a cópia de fechamento.
     queue
       .finally(() => backups?.onExit().catch(() => {}))
+      .then(() => excel?.refresh())
+      .catch(() => {})
       .finally(() => {
         quitting = true;
         app.quit();
@@ -249,7 +357,24 @@ async function dispatch(command: Command, p: any): Promise<any> {
   }
   if (["backup", "backupFolder", "restore", "export"].includes(command))
     service.require(command === "export" ? "manage" : "owner");
-  if (command === "backup") return backups.create();
+  if (command === "backup") {
+    const status = await backups.create();
+    const sheets = await excel.create();
+    return {
+      ...status,
+      externalError: status.externalError || sheets.error,
+    };
+  }
+  if (command === "excel") {
+    service.require("manage");
+    return excel.create();
+  }
+  if (command === "openBackupFolder") {
+    service.require("manage");
+    const error = await shell.openPath(service.setting("externalFolder", ""));
+    if (error) throw Error("Não foi possível abrir a pasta. Verifique a rede.");
+    return true;
+  }
   if (command === "backupFolder") {
     const r = await dialog.showOpenDialog(window, {
       title: "Escolha o destino externo de backup",
@@ -300,7 +425,15 @@ async function dispatch(command: Command, p: any): Promise<any> {
     return { count: rows.length };
   }
   const result = service.call(command, p);
-  if (command === "closeCash")
+  if (command === "status") return { ...result, installed: app.isPackaged };
+  // Primeiro login do dia garante o backup, mesmo com o sistema já aberto.
+  if (command === "login")
+    later(async () => {
+      await dailyCopies();
+      await updateLogins();
+    });
+  if (command === "setup" || command === "saveUser") later(updateLogins);
+  if (command === "closeCash") {
     await backups
       .create("fechamento-de-caixa")
       .catch(() =>
@@ -309,12 +442,15 @@ async function dispatch(command: Command, p: any): Promise<any> {
           "Caixa fechado, mas a cópia automática falhou. Faça um backup manual.",
         ),
       );
+    later(() => excel.refresh());
+  }
   return result;
 }
 async function printReceipt(p: {
   kind: string;
   id: string;
   mode: "preview" | "print" | "pdf";
+  layout?: ReceiptLayout;
 }) {
   const cfg = service.settings();
   const copy = !!service.get(
@@ -322,7 +458,7 @@ async function printReceipt(p: {
     p.kind,
     p.id,
   );
-  const html = receiptHTML(service, p.kind, p.id, copy);
+  const html = receiptHTML(service, p.kind, p.id, copy, p.layout);
   if (p.mode === "preview") return { html };
   const printWindow = new BrowserWindow({
     show: false,
@@ -346,9 +482,19 @@ async function printReceipt(p: {
         filters: [{ name: "PDF", extensions: ["pdf"] }],
       });
       if (dest.canceled || !dest.filePath) return null;
+      // Página do tamanho do comprovante, em vez de uma folha quase vazia.
+      const height = await printWindow.webContents.executeJavaScript(
+        "document.body.offsetHeight",
+      );
+      const inch = 25.4;
+      const margin = cfg.margin / inch;
       const data = await printWindow.webContents.printToPDF({
         printBackground: true,
-        preferCSSPageSize: true,
+        pageSize: {
+          width: Number(cfg.paper) / inch,
+          height: height / 96 + margin * 2 + 0.1,
+        },
+        margins: { top: margin, bottom: margin, left: margin, right: margin },
       });
       writeFileSync(dest.filePath, data);
       status = "pdf";

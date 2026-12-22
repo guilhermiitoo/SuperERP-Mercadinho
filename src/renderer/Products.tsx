@@ -27,6 +27,7 @@ import {
   useTask,
   br,
 } from "./ui";
+import { Photo, PhotoField } from "./photo";
 export function Products({
   data,
   refresh,
@@ -156,10 +157,15 @@ export function Products({
               {products.map((p: Product) => (
                 <tr key={p.id}>
                   <td>
-                    <strong>{p.name}</strong>
-                    <small>
-                      {p.category} · {p.unit}
-                    </small>
+                    <div className="product-cell">
+                      <Photo product={p} placeholder />
+                      <div>
+                        <strong>{p.name}</strong>
+                        <small>
+                          {p.category} · {p.unit}
+                        </small>
+                      </div>
+                    </div>
                   </td>
                   <td>
                     {p.code}
@@ -255,6 +261,7 @@ function ProductEditor({
     minimum: product ? br(product.minimum, 1000) : "0",
     active: product?.active ?? true,
   });
+  const [photo, setPhoto] = useState<string | null | undefined>();
   const task = useTask();
   const field =
     (key: keyof typeof p) =>
@@ -278,11 +285,13 @@ function ProductEditor({
               price: decimal(p.price),
               cost: p.cost ? decimal(p.cost) : null,
               minimum: decimal(p.minimum, 1000),
+              photoData: photo,
             });
             await onSaved();
           });
         }}
       >
+        <PhotoField product={product} value={photo} onChange={setPhoto} />
         <Field
           label="Nome do produto"
           value={p.name}

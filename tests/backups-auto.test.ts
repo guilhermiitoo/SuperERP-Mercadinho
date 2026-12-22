@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDatabase } from "../src/core/database";
 import { Service } from "../src/core/service";
-import { Backups } from "../src/core/backups";
+import { Backups, DATABASE_FOLDER } from "../src/core/backups";
 
 async function setup() {
   const dir = mkdtempSync(join(tmpdir(), "supererp-auto-"));
@@ -75,7 +75,11 @@ test("cópia a cada 2 horas só quando houve movimento", async () => {
     await f.b.periodic(2, Date.parse(first) + 2 * 3600_000 + 1);
     assert.notEqual(f.s.setting("backupStatus").local, first);
     assert.equal(f.b.pending(), false);
-    assert.ok(f.files(f.external).some((n) => n.includes("-automatico")));
+    assert.ok(
+      f
+        .files(join(f.external, DATABASE_FOLDER))
+        .some((n) => n.includes("-automatico")),
+    );
   } finally {
     f.clean();
   }
@@ -88,17 +92,26 @@ test("cópia ao fechar o programa e ao fechar o caixa", async () => {
     await new Promise((r) => setTimeout(r, 5));
     await f.b.onExit();
     assert.ok(
-      !f.files(f.external).some((n) => n.includes("ao-fechar")),
+      !f
+        .files(join(f.external, DATABASE_FOLDER))
+        .some((n) => n.includes("ao-fechar")),
       "sem movimento, não copia",
     );
     f.sell();
     await f.b.onExit();
-    assert.ok(f.files(f.external).some((n) => n.includes("ao-fechar")));
+    assert.ok(
+      f
+        .files(join(f.external, DATABASE_FOLDER))
+        .some((n) => n.includes("ao-fechar")),
+    );
     assert.equal(f.s.setting("backupStatus").externalError, "");
     // A cópia é um banco SQLite íntegro que abre normalmente.
     const copy = join(
       f.external,
-      f.files(f.external).find((n) => n.includes("ao-fechar"))!,
+      DATABASE_FOLDER,
+      f
+        .files(join(f.external, DATABASE_FOLDER))
+        .find((n) => n.includes("ao-fechar"))!,
     );
     const db = await openDatabase(copy);
     assert.equal(

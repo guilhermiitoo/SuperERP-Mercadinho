@@ -1319,6 +1319,342 @@ details summary {
 .lookup-inline {
   display: none;
 }
+.backup-status + .row-actions {
+  margin-bottom: 18px;
+}
+
+/* Fotos dos produtos */
+.photo-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #f1f4f6;
+  color: #a9b6be;
+}
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.product-cell,
+.cart-product,
+.lookup-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.lookup-name {
+  gap: 8px;
+}
+.lookup-name .photo-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+.photo-field {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.photo-frame {
+  flex: none;
+  width: 168px;
+  height: 168px;
+  padding: 0;
+  border: 1px dashed #c3ced5;
+  border-radius: 12px;
+  background: #f7f9fa;
+  color: #71808c;
+  overflow: hidden;
+}
+.photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-frame.adjustable {
+  border-style: solid;
+  cursor: grab;
+  touch-action: none;
+}
+.photo-frame.adjustable:active {
+  cursor: grabbing;
+}
+.photo-controls {
+  min-width: 0;
+  flex: 1;
+}
+.photo-controls strong {
+  font-size: 13px;
+}
+.photo-controls p {
+  margin: 5px 0 10px;
+}
+.photo-controls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #536976;
+}
+.photo-controls input[type="range"],
+.editor-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+}
+
+/* Modelos do comprovante */
+.layout-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.layout-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.layout-row .row-actions {
+  margin-left: auto;
+}
+.receipt-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: #e9edf0;
+}
+.receipt-editor > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+.editor-name {
+  width: 240px;
+  min-width: 90px;
+  padding: 9px 11px;
+  border: 1px solid #dce4e9;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.editor-message {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: #536976;
+}
+.receipt-editor > .alert {
+  margin: 10px 16px 0;
+}
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 264px;
+}
+.editor-tools,
+.editor-properties {
+  overflow: auto;
+  padding: 16px;
+  background: #fff;
+}
+.editor-tools {
+  border-right: 1px solid var(--border);
+}
+.editor-properties {
+  border-left: 1px solid var(--border);
+}
+.receipt-editor h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--navy);
+}
+.receipt-editor aside h3:not(:first-child) {
+  margin-top: 20px;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tool-grid button {
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 6px;
+  font-size: 12px;
+}
+.field-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field-chips button {
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.editor-stage {
+  overflow: auto;
+  padding: 26px;
+}
+.paper-space {
+  margin: 0 auto;
+}
+.paper {
+  box-sizing: border-box;
+  padding: 4mm 3mm;
+  background: #fff;
+  box-shadow: 0 2px 14px #1c304426;
+  transform-origin: 0 0;
+}
+.paper-area {
+  position: relative;
+  height: 100%;
+}
+.layout-element {
+  position: absolute;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  min-height: 0.8mm;
+}
+.layout-element:hover,
+.layout-element:focus-visible {
+  outline: calc(1px * var(--handle)) dashed
+    color-mix(in srgb, var(--primary) 60%, white);
+}
+.layout-element.selected {
+  outline: calc(1.5px * var(--handle)) solid var(--primary);
+  z-index: 1;
+}
+.layout-element.grows {
+  background: #f4f7f9;
+}
+/* Área de clique maior para linhas finas. */
+.layout-element::before {
+  content: "";
+  position: absolute;
+  inset: -0.8mm 0;
+}
+.text-box {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  resize: none;
+  overflow: hidden;
+  background: #fffbe8;
+}
+.receipt-editor .text-box:focus-visible {
+  outline: 0;
+}
+.handle {
+  position: absolute;
+  width: calc(12px * var(--handle));
+  height: calc(12px * var(--handle));
+  border-radius: 50%;
+  background: #fff;
+  border: calc(2px * var(--handle)) solid var(--primary);
+}
+.handle.side {
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  cursor: ew-resize;
+}
+.handle.corner {
+  right: 0;
+  bottom: 0;
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+.guide {
+  position: absolute;
+  background: var(--primary);
+  pointer-events: none;
+}
+.guide.x {
+  top: -4mm;
+  bottom: -4mm;
+  width: 0.2mm;
+}
+.guide.y {
+  left: -3mm;
+  right: -3mm;
+  height: 0.2mm;
+}
+.format-buttons {
+  display: flex;
+  gap: 5px;
+}
+.format-buttons button {
+  padding: 8px 10px;
+}
+.format-buttons button[aria-pressed="true"] {
+  background: var(--tint-strong);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.editor-help {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #536976;
+}
+.editor-help li {
+  margin-bottom: 7px;
+}
+.editor-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: #536976;
+}
+@media (max-width: 800px) {
+  .receipt-editor > header {
+    flex-wrap: wrap;
+  }
+  .editor-body {
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+    overflow: auto;
+  }
+  .editor-stage {
+    order: -1;
+    max-height: 55vh;
+  }
+  .photo-field {
+    align-items: flex-start;
+  }
+  .photo-frame {
+    width: 120px;
+    height: 120px;
+  }
+}
 @media (min-width: 1550px) {
   .workspace main {
     padding: 32px 36px;

@@ -35,6 +35,7 @@ import {
   Receipt,
   Badge,
 } from "./ui";
+import { Photo } from "./photo";
 const newDraft = (): Draft => ({
   id: crypto.randomUUID(),
   items: [],
@@ -251,14 +252,19 @@ export function POS({
                     return (
                       <div className="cart-item" key={line.productId}>
                         <div className="cart-line">
-                          <div className="cart-item-title">
-                            <strong>{p?.name ?? "Produto indisponível"}</strong>
-                            <small>
-                              {money(line.price)} / {p?.unit?.toLowerCase()}{" "}
-                              {line.discount
-                                ? `· desconto ${money(line.discount)}`
-                                : ""}
-                            </small>
+                          <div className="cart-product">
+                            <Photo product={p} />
+                            <div className="cart-item-title">
+                              <strong>
+                                {p?.name ?? "Produto indisponível"}
+                              </strong>
+                              <small>
+                                {money(line.price)} / {p?.unit?.toLowerCase()}{" "}
+                                {line.discount
+                                  ? `· desconto ${money(line.discount)}`
+                                  : ""}
+                              </small>
+                            </div>
                           </div>
                           <div className="stepper">
                             <button
@@ -846,7 +852,10 @@ function ProductLookup({
                 aria-label={`Adicionar ${p.name} à venda`}
                 onClick={() => onPick(p)}
               >
-                <strong>{p.name}</strong>
+                <span className="lookup-name">
+                  <Photo product={p} />
+                  <strong>{p.name}</strong>
+                </span>
                 <span className="lookup-row">
                   <span className="lookup-code">Cód. {p.code}</span>
                   <b>

@@ -1,8 +1,14 @@
 import { z } from "zod";
+import { layoutSchema } from "./receipt-layout";
 export const cents = z.number().int().min(0).max(100_000_000);
 export const qty = z.number().int().min(1).max(100_000_000);
 const id = z.string().min(1).max(80);
 const text = z.string().trim().min(1).max(160);
+/** Foto de produto: quadrado JPEG já reduzido pela tela (ver renderer/photo.ts). */
+const photoData = z
+  .string()
+  .max(300_000)
+  .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/);
 export const productSchema = z.object({
   id: id.optional(),
   code: text,
@@ -14,11 +20,15 @@ export const productSchema = z.object({
   cost: cents.nullable(),
   minimum: z.number().int().min(0).max(100_000_000),
   active: z.boolean(),
+  /** Ausente mantém a foto atual; null remove. */
+  photoData: photoData.nullable().optional(),
 });
 export type ProductInput = z.infer<typeof productSchema>;
 export type Product = ProductInput & {
   id: string;
   stock: number;
+  /** Versão da foto (muda quando ela é trocada) ou "" se não houver. */
+  photo: string;
   created: string;
   updated: string;
 };
@@ -94,6 +104,7 @@ export const schemas = {
   }),
   snapshot: z.object({}),
   saveProduct: productSchema,
+  photos: z.object({ ids: z.array(id).max(200) }),
   stock: z.object({
     productId: id,
     kind: z.enum(["initial", "entry", "loss", "inventory"]),
@@ -148,12 +159,20 @@ export const schemas = {
   }),
   backup: z.object({}),
   backupFolder: z.object({}),
+  openBackupFolder: z.object({}),
+  excel: z.object({}),
+  layouts: z.object({}),
+  saveLayout: layoutSchema,
+  deleteLayout: z.object({ id }),
+  useLayout: z.object({ id: z.string().max(80) }),
   restore: z.object({}),
   printers: z.object({}),
   receipt: z.object({
-    kind: z.enum(["sale", "cash", "return", "test"]),
+    kind: z.enum(["sale", "cash", "return", "test", "layout"]),
     id: z.string().default(""),
     mode: z.enum(["preview", "print", "pdf"]).default("preview"),
+    /** Só para kind "layout": testa um modelo do editor sem precisar salvar. */
+    layout: layoutSchema.optional(),
   }),
   importPreview: z.object({
     csv: z.string().max(2_000_000),

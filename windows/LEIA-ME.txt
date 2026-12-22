@@ -1,0 +1,29 @@
+JN COMERCIAL - CAIXA
+====================
+
+PARA USAR
+  1. Extraia o .zip inteiro (botão direito > Extrair tudo) na pasta onde o
+     sistema vai ficar. Pode ser na rede.
+  2. Dê dois cliques em "JN Comercial - Caixa".
+     Se o Windows avisar "O Windows protegeu o computador", clique em
+     "Mais informações" > "Executar assim mesmo".
+  3. Na primeira vez, crie o usuário dono e anote a chave de recuperação.
+
+  Para ter o ícone na Área de Trabalho: botão direito em
+  "JN Comercial - Caixa" > Enviar para > Área de trabalho (criar atalho).
+  Não arraste o programa para fora desta pasta.
+
+O QUE TEM EM CADA PASTA
+  Backup    Cópias automáticas, feitas todo dia ao abrir o sistema:
+              Estoque          planilhas do Excel, uma por dia
+              Vendas           planilhas do Excel com todo o histórico
+              Banco de dados   cópia completa, para restaurar se precisar
+  Logins    Lista de quem tem acesso ao sistema (sem as senhas).
+  Manual    Guia completo de instalação e uso.
+  Sistema   Arquivos do programa. Não mexa.
+
+IMPORTANTE
+  - Use o caixa em UM computador só. As vendas ficam gravadas nele, e a pasta
+    Backup recebe as cópias.
+  - Para atualizar, feche o caixa e extraia o .zip novo por cima. Backup,
+    logins e vendas continuam.

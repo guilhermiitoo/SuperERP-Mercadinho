@@ -13,6 +13,7 @@ import {
 import { calculate, payments, returnedValue, productAmount } from "./math";
 import { transaction } from "./schema";
 import { parseImport } from "./csv";
+import type { ReceiptLayout } from "../shared/receipt-layout";
 import { BRAND, BRAND_LOGO, LEGACY_COLOR } from "../shared/brand";
 const now = () => new Date().toISOString();
 const uuid = () => globalThis.crypto.randomUUID();
@@ -105,13 +106,18 @@ export class Service {
     });
     return true;
   }
+  /** Modelos de comprovante criados no editor; active "" é o modelo padrão. */
+  layouts(): { active: string; items: ReceiptLayout[] } {
+    return this.setting("receiptLayouts", { active: "", items: [] });
+  }
   products(): Product[] {
     return this.all(
-      "SELECT p.*,COALESCE((SELECT SUM(quantity) FROM stock_moves s WHERE s.product_id=p.id),0) AS stock FROM products p ORDER BY name",
+      "SELECT p.*,COALESCE((SELECT SUM(quantity) FROM stock_moves s WHERE s.product_id=p.id),0) AS stock,(SELECT updated FROM product_photos f WHERE f.product_id=p.id) AS photo FROM products p ORDER BY name",
     ).map((p) => ({
       ...p,
       barcode: p.barcode ?? "",
       active: !!p.active,
+      photo: p.photo ?? "",
       cost: this.user?.role === "operator" ? null : p.cost,
     }));
   }
@@ -212,7 +218,23 @@ export class Service {
       old?.created ?? now(),
       now(),
     );
-    this.audit("product.save", id, { before: old, after: p });
+    const { photoData, ...after } = p;
+    if (photoData === null)
+      this.run("DELETE FROM product_photos WHERE product_id=?", id);
+    else if (photoData)
+      this.run(
+        "INSERT INTO product_photos VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET data=excluded.data,updated=excluded.updated",
+        id,
+        photoData,
+        now(),
+      );
+    this.audit("product.save", id, {
+      before: old,
+      after,
+      ...(photoData === undefined
+        ? {}
+        : { photo: photoData ? "alterada" : "removida" }),
+    });
     return id;
   }
   snapshot() {
@@ -237,6 +259,7 @@ export class Service {
       backupWarning: this.setting("backupWarning", ""),
       externalFolder: this.setting("externalFolder", ""),
       dataFile: this.setting("dataFile", ""),
+      excel: this.setting("excelStatus"),
     };
   }
   sale(id: string) {
@@ -376,6 +399,20 @@ export class Service {
     }
     this.require();
     if (command === "snapshot") return this.snapshot();
+    if (command === "photos")
+      return Object.fromEntries(
+        p.ids.flatMap((id: string) => {
+          const row = this.get(
+            "SELECT data FROM product_photos WHERE product_id=?",
+            id,
+          );
+          return row ? [[id, row.data]] : [];
+        }),
+      );
+    if (command === "layouts") {
+      this.require("owner");
+      return this.layouts();
+    }
     if (command === "sale") return this.sale(p.id);
     if (command === "audit") {
       this.require("manage");
@@ -561,6 +598,43 @@ export class Service {
           const before = this.settings();
           this.set("business", p);
           this.audit("settings.save", "business", { before, after: p });
+          return true;
+        }
+        case "saveLayout": {
+          this.require("owner");
+          const { active, items } = this.layouts();
+          const name = p.name.toLowerCase();
+          if (items.some((l) => l.id !== p.id && l.name.toLowerCase() === name))
+            throw Error("Já existe um modelo com esse nome.");
+          const exists = items.some((l) => l.id === p.id);
+          if (!exists && items.length >= 20)
+            throw Error("Limite de 20 modelos. Exclua um que não usa mais.");
+          this.set("receiptLayouts", {
+            active,
+            items: exists
+              ? items.map((l) => (l.id === p.id ? p : l))
+              : [...items, p],
+          });
+          this.audit("layout.save", p.id, { name: p.name });
+          return p.id;
+        }
+        case "deleteLayout": {
+          this.require("owner");
+          const { active, items } = this.layouts();
+          this.set("receiptLayouts", {
+            active: active === p.id ? "" : active,
+            items: items.filter((l) => l.id !== p.id),
+          });
+          this.audit("layout.delete", p.id);
+          return true;
+        }
+        case "useLayout": {
+          this.require("owner");
+          const { items } = this.layouts();
+          if (p.id && !items.some((l) => l.id === p.id))
+            throw Error("Modelo não encontrado.");
+          this.set("receiptLayouts", { active: p.id, items });
+          this.audit("layout.use", p.id || "padrao");
           return true;
         }
         case "saveUser": {

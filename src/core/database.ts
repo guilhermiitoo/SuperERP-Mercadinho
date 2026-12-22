@@ -1,7 +1,7 @@
 import { DatabaseSync, backup } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { SCHEMA, VERSION, transaction } from "./schema";
+import { migrate, VERSION, transaction } from "./schema";
 export { VERSION, transaction };
 export async function openDatabase(path: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -20,7 +20,7 @@ export async function openDatabase(path: string) {
   if (v < VERSION) {
     if (exists)
       await backup(db, `${path}.before-v${VERSION}-${Date.now()}.sqlite`);
-    db.exec(SCHEMA);
+    migrate(db);
   }
   return db;
 }

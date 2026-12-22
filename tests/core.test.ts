@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { openDatabase } from "../src/core/database";
+import { openDatabase, VERSION } from "../src/core/database";
 import { Service } from "../src/core/service";
 import { Backups } from "../src/core/backups";
 import { calculate, payments, returnedValue } from "../src/core/math";
@@ -155,7 +155,7 @@ test("migration, cash, weighted sale, snapshots, idempotency and reopen", async 
   const f = await fixture();
   try {
     const { s } = f;
-    assert.equal(s.get("PRAGMA user_version").user_version, 1);
+    assert.equal(s.get("PRAGMA user_version").user_version, VERSION);
     const p = f.product(1590, "KG", 10000);
     s.call("openCash", { amount: 10000 });
     const d = f.draft(p, 375);
@@ -713,9 +713,9 @@ test("existing version zero gets a consistent preventive copy before migration",
   try {
     assert.equal(
       (db.prepare("PRAGMA user_version").get() as any).user_version,
-      1,
+      VERSION,
     );
-    assert.ok(readdirSync(dir).some((n) => n.includes("before-v1")));
+    assert.ok(readdirSync(dir).some((n) => n.includes("before-v" + VERSION)));
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });

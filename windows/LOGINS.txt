@@ -1,0 +1,15 @@
+PASTA DE LOGINS
+===============
+
+O sistema cria aqui a planilha "Logins do sistema" e a mantém atualizada
+sozinho: nome, login, perfil e último acesso de cada pessoa.
+
+As SENHAS não aparecem, de propósito: esta pasta pode ser aberta por qualquer
+um que tenha acesso à rede, e o sistema guarda as senhas embaralhadas (nem ele
+consegue ler de volta).
+
+Esqueceram a senha?
+  - Operador ou gerente: o dono entra em Configurações > Equipe e acessos,
+    clica no nome da pessoa e digita uma senha nova.
+  - Dono: na tela de entrada, "Recuperar conta do proprietário", com a chave
+    de recuperação anotada no primeiro uso.

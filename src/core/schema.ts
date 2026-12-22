@@ -1,6 +1,6 @@
 // Estrutura do banco e transações, sem dependências do Node.
 // É usada tanto pelo aplicativo de desktop (node:sqlite) quanto pela versão web (sql.js).
-export const VERSION = 1;
+export const VERSION = 2;
 export interface SqlDatabase {
   exec(sql: string): void;
   close(): void;
@@ -10,7 +10,7 @@ export interface SqlDatabase {
     all(...args: any[]): any[];
   };
 }
-export const SCHEMA = `BEGIN IMMEDIATE;
+const V1 = `BEGIN IMMEDIATE;
  CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT NOT NULL,login TEXT NOT NULL UNIQUE COLLATE NOCASE,password TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('owner','manager','operator')),active INTEGER NOT NULL DEFAULT 1);
  CREATE TABLE products(id TEXT PRIMARY KEY,code TEXT NOT NULL UNIQUE,barcode TEXT UNIQUE,name TEXT NOT NULL,category TEXT NOT NULL,unit TEXT NOT NULL CHECK(unit IN ('UN','KG')),price INTEGER NOT NULL CHECK(price>=0),cost INTEGER,minimum INTEGER NOT NULL,active INTEGER NOT NULL,created TEXT NOT NULL,updated TEXT NOT NULL);
@@ -28,6 +28,15 @@ export const SCHEMA = `BEGIN IMMEDIATE;
  CREATE TABLE audit(id TEXT PRIMARY KEY,created TEXT NOT NULL,operator_id TEXT,action TEXT NOT NULL,entity TEXT NOT NULL,details TEXT NOT NULL);
  CREATE TABLE print_jobs(id TEXT PRIMARY KEY,created TEXT NOT NULL,operator_id TEXT NOT NULL REFERENCES users(id),kind TEXT NOT NULL,entity TEXT NOT NULL,status TEXT NOT NULL,detail TEXT NOT NULL);
  PRAGMA user_version=1; COMMIT;`;
+// Versão 2: foto quadrada de cada produto, já reduzida (JPEG em base64).
+const V2 = `BEGIN IMMEDIATE;
+ CREATE TABLE product_photos(product_id TEXT PRIMARY KEY REFERENCES products(id),data TEXT NOT NULL,updated TEXT NOT NULL);
+ PRAGMA user_version=2; COMMIT;`;
+/** Leva o banco da versão em que está até a atual, um passo por vez. */
+export function migrate(db: SqlDatabase) {
+  const version = Number(db.prepare("PRAGMA user_version").get().user_version);
+  for (const step of [V1, V2].slice(version)) db.exec(step);
+}
 export function transaction<T>(db: SqlDatabase, fn: () => T): T {
   db.exec("BEGIN IMMEDIATE");
   try {

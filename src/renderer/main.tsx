@@ -215,6 +215,12 @@ function App() {
           {data.backupWarning && (
             <div className="alert warning">{data.backupWarning}</div>
           )}
+          {data.dataFile &&
+            (data.excel?.error || data.backup?.externalError) && (
+              <div className="alert warning">
+                {data.excel?.error || data.backup.externalError}
+              </div>
+            )}
           {page === "Caixa" && (
             <POS
               key={data.user.id}
@@ -249,7 +255,7 @@ function App() {
           )}
         </main>
         <footer className="statusbar">
-          <span>SuperERP 0.1.0 · {data.settings.timezone}</span>
+          <span>SuperERP 0.2.0 · {data.settings.timezone}</span>
           <span>Pagamentos manuais · Comprovantes não fiscais</span>
         </footer>
       </div>
@@ -529,19 +535,21 @@ function Auth({
                     : "Recuperar conta do proprietário"}
                 </button>
               )}
-              <button
-                className="text-button"
-                style={{ marginTop: 18 }}
-                onClick={() =>
-                  task.run(async () => {
-                    await api.call("switchMode", { demo: !status.demo });
-                  })
-                }
-              >
-                {status.demo
-                  ? "Voltar ao ambiente real"
-                  : "Experimentar demonstração separada"}
-              </button>
+              {(!status.installed || status.demo) && (
+                <button
+                  className="text-button"
+                  style={{ marginTop: 18 }}
+                  onClick={() =>
+                    task.run(async () => {
+                      await api.call("switchMode", { demo: !status.demo });
+                    })
+                  }
+                >
+                  {status.demo
+                    ? "Voltar ao ambiente real"
+                    : "Experimentar demonstração separada"}
+                </button>
+              )}
               <div className="auth-note">
                 <LockKeyhole size={18} />
                 <span>
