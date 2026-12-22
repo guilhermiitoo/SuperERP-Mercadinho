@@ -3,7 +3,7 @@
 ## Primeira abertura
 
 1. Escolha ambiente real (vazio) ou demonstração separada.
-2. Informe nome, login, senha e fuso. Guarde a chave de recuperação fora do computador.
+2. Informe nome, login, senha e fuso. O código de recuperação fica na pasta `Logins`.
 3. Em Configurações, personalize nome/cor/logo e escolha impressora e destino externo do backup, ou adie.
 4. Cadastre usuários individuais. Nunca compartilhe a conta do proprietário com todos os operadores.
 
@@ -35,6 +35,6 @@
 
 Em Estoque, filtre o mínimo, abra Movimentar e escolha inventário. Digite a contagem completa, confira a diferença e confirme com motivo. Perda é quantidade a remover, não o saldo final. O custo da entrada deve ser por unidade base; para caixa com 12 unidades e custo total R$ 60,00, informe R$ 5,00 por unidade.
 
-## Recuperação do proprietário
+## Esqueci a senha
 
-Na entrada, escolha Recuperar conta do proprietário. Use a chave individual guardada na primeira execução e defina a senha. A chave anterior é invalidada: guarde a nova. Sem a chave e sem outra conta proprietária ativa, não existe atalho universal; a recuperação depende de backup válido com credenciais conhecidas.
+Na entrada, escolha **Esqueci a senha ou o login**. Digite o código de recuperação da pessoa, que está na planilha da pasta `Logins`, e crie outra senha. O código usado deixa de valer e um novo aparece na planilha. Quem lê a planilha consegue entrar como qualquer pessoa: deixe só o proprietário com acesso à pasta.

@@ -115,12 +115,16 @@ async function confirmComputer() {
   }
   return true;
 }
-const updateLogins = () =>
-  demo
-    ? Promise.resolve()
-    : saveLogins(service, join(systemFolder(), "Logins")).catch((e) =>
-        logTechnical("logins", e),
-      );
+async function updateLogins() {
+  if (demo) return;
+  try {
+    await saveLogins(service, join(systemFolder(), "Logins"));
+    loginsRetry = 0;
+  } catch (e) {
+    loginsRetry = Date.now() + 10 * 60_000;
+    logTechnical("logins", e);
+  }
+}
 /** Cópias do dia: banco completo e planilhas. */
 const dailyCopies = () =>
   backups
@@ -194,6 +198,7 @@ let service: Service;
 let backups: Backups;
 let excel: ExcelBackup;
 let excelRetry = 0;
+let loginsRetry = 0; // 0: planilha de logins em dia
 let quitting = false;
 let queue: Promise<unknown> = Promise.resolve();
 let timer: NodeJS.Timeout;
@@ -279,8 +284,8 @@ else
       await window.loadURL(expected);
       // Ao abrir: backup do dia (com a tela já na frente do operador).
       later(async () => {
-        await dailyCopies();
         await updateLogins();
+        await dailyCopies();
       });
       // A cada minuto: cópia do dia e cópia a cada 2 horas se houve movimento.
       timer = setInterval(() => {
@@ -288,6 +293,7 @@ else
           .then(() => backups.daily())
           .then(() => backups.periodic(2))
           .then(async () => {
+            if (loginsRetry && Date.now() >= loginsRetry) await updateLogins();
             // Virou o dia com o sistema aberto, ou a rede estava fora do ar.
             if (Date.now() < excelRetry) return;
             const status = await excel.daily();
@@ -403,7 +409,9 @@ async function dispatch(command: Command, p: any): Promise<any> {
       cancelId: 0,
     });
     if (confirm.response !== 1) return null;
-    return backups.restore(r.filePaths[0]);
+    const restored = await backups.restore(r.filePaths[0]);
+    later(updateLogins); // valem os logins e códigos que estavam no backup
+    return restored;
   }
   if (command === "printers") {
     service.require();
@@ -432,7 +440,7 @@ async function dispatch(command: Command, p: any): Promise<any> {
       await dailyCopies();
       await updateLogins();
     });
-  if (command === "setup" || command === "saveUser") later(updateLogins);
+  if (["setup", "saveUser", "recover"].includes(command)) later(updateLogins);
   if (command === "closeCash") {
     await backups
       .create("fechamento-de-caixa")

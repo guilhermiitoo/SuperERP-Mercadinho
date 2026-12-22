@@ -307,6 +307,7 @@ export function salesWorkbook(s: Service): Uint8Array {
 /** Quem tem acesso ao sistema. As senhas são guardadas cifradas e não saem daqui. */
 export function usersWorkbook(s: Service): Uint8Array {
   const at = localClock(s.settings().timezone);
+  const codes = s.recoveryCodes();
   const role: Record<string, string> = {
     owner: "Proprietário",
     manager: "Gerente",
@@ -321,7 +322,8 @@ export function usersWorkbook(s: Service): Uint8Array {
         { title: "Perfil", width: 16, type: "text" },
         { title: "Situação", width: 12, type: "text" },
         { title: "Último acesso", width: 17, type: "datetime" },
-        { title: "Senha", width: 58, type: "text" },
+        { title: "Código de recuperação", width: 24, type: "text" },
+        { title: "Esqueceu a senha?", width: 74, type: "text" },
       ],
       rows: s
         .all(
@@ -333,7 +335,10 @@ export function usersWorkbook(s: Service): Uint8Array {
           role[u.role],
           u.active ? "Ativo" : "Inativo",
           u.last ? at(u.last) : null,
-          "Protegida. Para trocar: Configurações > Equipe e acessos",
+          codes[u.id] ?? null,
+          u.active
+            ? "Na tela de entrada: Esqueci a senha > digite o código e crie outra senha"
+            : null,
         ]),
     },
   ]);

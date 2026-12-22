@@ -255,7 +255,7 @@ function App() {
           )}
         </main>
         <footer className="statusbar">
-          <span>SuperERP 0.2.0 · {data.settings.timezone}</span>
+          <span>SuperERP 0.2.1 · {data.settings.timezone}</span>
           <span>Pagamentos manuais · Comprovantes não fiscais</span>
         </footer>
       </div>
@@ -391,11 +391,12 @@ function Auth({
           {status.demo && <Badge tone="amber">AMBIENTE DE DEMONSTRAÇÃO</Badge>}
           {recovery ? (
             <>
-              <h1>Guarde sua chave de recuperação</h1>
+              <h1>Guarde seu código de recuperação</h1>
               <p>
-                Ela permite recuperar a conta do proprietário neste computador.
-                Guarde fora do computador, em local seguro. Não existe senha
-                mestra.
+                Se esquecer a senha, é com ele que você cria outra.{" "}
+                {status.installed
+                  ? "Ele também fica na planilha da pasta Logins, junto do sistema."
+                  : "Anote em um local seguro."}
               </p>
               <code className="recovery-key">{recovery}</code>
               <label className="checkbox">
@@ -404,7 +405,7 @@ function Auth({
                   checked={saved}
                   onChange={(e) => setSaved(e.target.checked)}
                 />
-                Guardei a chave em local seguro.
+                Guardei o código em local seguro.
               </label>
               <button
                 className="primary full"
@@ -442,9 +443,13 @@ function Auth({
                     : "Entrar no mercadinho"}
               </h1>
               <p>
-                {setup
-                  ? "Crie a conta do proprietário. Seus dados ficam neste computador."
-                  : "Use sua conta para continuar de onde parou."}
+                {recover
+                  ? status.installed
+                    ? "O login e o código de cada pessoa estão na planilha “Logins do sistema”, na pasta Logins."
+                    : "Digite o código mostrado quando a conta foi criada."
+                  : setup
+                    ? "Crie a conta do proprietário. Seus dados ficam neste computador."
+                    : "Use sua conta para continuar de onde parou."}
               </p>
               <form
                 onSubmit={(e) => {
@@ -489,7 +494,9 @@ function Auth({
                   />
                 ) : (
                   <Field
-                    label="Chave de recuperação"
+                    label="Código de recuperação"
+                    placeholder="Ex.: 7K3F-9QWD-XM2P-4HTR"
+                    autoFocus
                     value={key}
                     onChange={(e) => setKey(e.target.value)}
                     required
@@ -527,18 +534,20 @@ function Auth({
                   className="text-button"
                   onClick={() => {
                     setRecover(!recover);
+                    setKey("");
+                    setPassword("");
                     task.setError("");
                   }}
                 >
                   {recover
                     ? "Voltar para o login"
-                    : "Recuperar conta do proprietário"}
+                    : "Esqueci a senha ou o login"}
                 </button>
               )}
               {(!status.installed || status.demo) && (
                 <button
                   className="text-button"
-                  style={{ marginTop: 18 }}
+                  style={{ marginTop: 18, display: "block" }}
                   onClick={() =>
                     task.run(async () => {
                       await api.call("switchMode", { demo: !status.demo });

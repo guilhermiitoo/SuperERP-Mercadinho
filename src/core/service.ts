@@ -1,5 +1,5 @@
 import type { SqlDatabase } from "./schema";
-import { hash, matches, randomHex } from "./passwords";
+import { hash, matches } from "./passwords";
 import {
   schemas,
   type Command,
@@ -17,6 +17,15 @@ import type { ReceiptLayout } from "../shared/receipt-layout";
 import { BRAND, BRAND_LOGO, LEGACY_COLOR } from "../shared/brand";
 const now = () => new Date().toISOString();
 const uuid = () => globalThis.crypto.randomUUID();
+/** Código como "7K3F-9QWD-XM2P-4HTR", sem letras que se confundem (0/O, 1/I). */
+function newCode() {
+  const letters = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  return [...globalThis.crypto.getRandomValues(new Uint8Array(16))]
+    .map((n, i) => (i && i % 4 === 0 ? "-" : "") + letters[n % 32])
+    .join("");
+}
+const plainCode = (code: string) =>
+  code.toUpperCase().replace(/[^0-9A-Z]/g, "");
 export class Service {
   user: User | null = null;
   private failures = 0;
@@ -105,6 +114,33 @@ export class Service {
       this.set("brandVersion", 1);
     });
     return true;
+  }
+  /**
+   * Código de recuperação de cada pessoa ativa, criado quando falta. A pedido do
+   * dono, fica legível para sair na planilha da pasta Logins; a senha, não.
+   */
+  recoveryCodes(renew?: string): Record<string, string> {
+    const old = this.setting("recoveryCodes", {});
+    const codes: Record<string, string> = {};
+    for (const { id } of this.all("SELECT id FROM users WHERE active=1"))
+      codes[id] = (id !== renew && old[id]) || newCode();
+    if (JSON.stringify(codes) !== JSON.stringify(old))
+      this.set("recoveryCodes", codes);
+    return codes;
+  }
+  /** De quem é o código digitado. Aceita também a chave longa da versão antiga. */
+  private codeOwner(key: string) {
+    const typed = plainCode(key);
+    const id = Object.entries(this.recoveryCodes()).find(
+      ([, code]) => plainCode(code) === typed,
+    )?.[0];
+    if (id) return this.get("SELECT * FROM users WHERE id=?", id);
+    const legacy = this.setting("recovery");
+    return legacy && matches(key.trim(), legacy)
+      ? this.get(
+          "SELECT * FROM users WHERE role='owner' AND active=1 ORDER BY rowid LIMIT 1",
+        )
+      : null;
   }
   /** Modelos de comprovante criados no editor; active "" é o modelo padrão. */
   layouts(): { active: string; items: ReceiptLayout[] } {
@@ -340,11 +376,9 @@ export class Service {
         });
         this.set("demo", this.demo);
         this.set("brandVersion", 1);
-        const recovery = randomHex(24);
-        this.set("recovery", hash(recovery));
         this.audit("setup", id);
         if (this.demo) this.seed();
-        return { recovery };
+        return { recovery: this.recoveryCodes()[id] };
       });
     if (command === "login" || command === "recover") {
       if (Date.now() < this.retryAt)
@@ -352,12 +386,9 @@ export class Service {
       const u =
         command === "login"
           ? this.get("SELECT * FROM users WHERE login=? AND active=1", p.login)
-          : null;
+          : this.codeOwner(p.key);
       const valid =
-        command === "login"
-          ? u && matches(p.password, u.password)
-          : this.setting("recovery") &&
-            matches(p.key, this.setting("recovery"));
+        command === "login" ? u && matches(p.password, u.password) : u;
       if (!valid) {
         this.failures++;
         if (this.failures >= 5) {
@@ -369,19 +400,15 @@ export class Service {
       this.failures = 0;
       if (command === "recover")
         return transaction(this.db, () => {
-          const owner = this.get(
-            "SELECT * FROM users WHERE role='owner' AND active=1 ORDER BY rowid LIMIT 1",
-          );
           this.run(
             "UPDATE users SET password=? WHERE id=?",
             hash(p.password),
-            owner.id,
+            u.id,
           );
-          const recovery = randomHex(24);
-          this.set("recovery", hash(recovery));
-          this.audit("owner.recovery", owner.id);
+          if (u.role === "owner") this.set("recovery", null);
+          this.audit("user.recovery", u.id);
           this.user = null;
-          return { login: owner.login, recovery };
+          return { login: u.login, recovery: this.recoveryCodes(u.id)[u.id] };
         });
       this.user = {
         id: u.id,

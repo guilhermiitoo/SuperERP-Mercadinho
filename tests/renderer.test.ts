@@ -64,9 +64,9 @@ test("renderer: setup, open, scan, cash payment, receipt, return and blind close
     type("Senha", "senha-segura-ui");
     click("Criar meu estabelecimento");
     await findByRole(body, "heading", {
-      name: "Guarde sua chave de recuperação",
+      name: "Guarde seu código de recuperação",
     });
-    fireEvent.click(getByLabelText(body, "Guardei a chave em local seguro."));
+    fireEvent.click(getByLabelText(body, "Guardei o código em local seguro."));
     click("Começar a usar");
     await findByRole(body, "heading", { name: "Vamos vender?" });
     console.log("UI: open");

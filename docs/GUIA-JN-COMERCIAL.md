@@ -75,7 +75,7 @@ Para ter o ícone na Área de Trabalho: botão direito em `JN Comercial - Caixa`
 |---|---|
 | **JN Comercial - Caixa** | Abre o sistema |
 | **Backup** | Cópias automáticas: `Estoque` e `Vendas` (Excel) e `Banco de dados` (cópia completa) |
-| **Logins** | Planilha com quem tem acesso ao sistema (sem as senhas) |
+| **Logins** | Planilha com o login e o código de recuperação de cada pessoa. **Deixe só o dono abrir esta pasta** |
 | **Manual** | Este guia |
 | **Sistema** | Arquivos do programa. Não mexa |
 
@@ -93,9 +93,8 @@ Abra **JN Comercial - Caixa**. Na primeira vez aparece a tela de configuração:
 1. **Nome do estabelecimento** — ex.: `JN Comercial`.
 2. **Seu login** e **senha** — esse é o usuário **Proprietário** (dono). Escolha
    uma senha que só você saiba.
-3. **Chave de recuperação** — o sistema mostra uma chave. **Anote no papel e
-   guarde fora do computador.** É ela que recupera a conta do dono se a senha
-   for esquecida. Sem ela não existe "atalho" para entrar.
+3. **Código de recuperação** — serve para criar outra senha se você esquecer a
+   sua. Ele também fica na planilha da pasta **Logins**.
 4. **Fuso horário** — deixe `America/Sao_Paulo` (ou o da sua região).
 
 Depois de entrar, faça nesta ordem:
@@ -406,7 +405,8 @@ tiver certeza.
 | Leitor não lança o produto | Clique na barra de leitura (ou aperte **F2**) e passe de novo. Confira se o código de barras está cadastrado no produto. |
 | Impressora não imprime | Confira em **Configurações → Impressão**. A venda já está salva; reimprima em **Vendas → Detalhes → Comprovante / segunda via**. |
 | Esqueci a senha (operador/gerente) | O proprietário redefine em **Configurações → Usuários**. |
-| Esqueci a senha do dono | Na tela de entrada: **Recuperar conta do proprietário** com a chave de recuperação. Guarde a chave **nova** que aparecer. |
+| Esqueci a senha ou o login | Abra a planilha da pasta **Logins** e veja seu login e código. Na tela de entrada, clique em **Esqueci a senha ou o login**, digite o código e crie outra senha. O código muda depois de usado. |
+| Alguém viu a planilha de Logins | Use o código de cada pessoa uma vez para trocar a senha: o código antigo deixa de valer. |
 | Aviso de falha na cópia externa | O pendrive/HD não está conectado. A cópia interna foi feita; conecte o dispositivo e clique em **Fazer backup**. |
 
 ---

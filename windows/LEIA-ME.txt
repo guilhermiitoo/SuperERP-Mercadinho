@@ -7,7 +7,8 @@ PARA USAR
   2. Dê dois cliques em "JN Comercial - Caixa".
      Se o Windows avisar "O Windows protegeu o computador", clique em
      "Mais informações" > "Executar assim mesmo".
-  3. Na primeira vez, crie o usuário dono e anote a chave de recuperação.
+  3. Na primeira vez, crie o usuário dono. O código de recuperação
+     fica na pasta Logins.
 
   Para ter o ícone na Área de Trabalho: botão direito em
   "JN Comercial - Caixa" > Enviar para > Área de trabalho (criar atalho).
@@ -18,7 +19,8 @@ O QUE TEM EM CADA PASTA
               Estoque          planilhas do Excel, uma por dia
               Vendas           planilhas do Excel com todo o histórico
               Banco de dados   cópia completa, para restaurar se precisar
-  Logins    Lista de quem tem acesso ao sistema (sem as senhas).
+  Logins    Lista de quem tem acesso ao sistema e o código para quem
+            esquecer a senha. Deixe só o dono abrir esta pasta.
   Manual    Guia completo de instalação e uso.
   Sistema   Arquivos do programa. Não mexa.
 

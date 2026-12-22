@@ -2,14 +2,19 @@ PASTA DE LOGINS
 ===============
 
 O sistema cria aqui a planilha "Logins do sistema" e a mantém atualizada
-sozinho: nome, login, perfil e último acesso de cada pessoa.
+sozinho: nome, login, perfil, último acesso e CÓDIGO DE RECUPERAÇÃO de cada
+pessoa.
 
-As SENHAS não aparecem, de propósito: esta pasta pode ser aberta por qualquer
-um que tenha acesso à rede, e o sistema guarda as senhas embaralhadas (nem ele
-consegue ler de volta).
+Esqueceu a senha ou o login?
+  1. Abra a planilha e veja o seu login e o seu código de recuperação.
+  2. Na tela de entrada do sistema, clique em "Esqueci a senha ou o login".
+  3. Digite o código e crie uma senha nova (8 letras ou números, no mínimo).
+  O código usado deixa de valer e um novo aparece na planilha.
 
-Esqueceram a senha?
-  - Operador ou gerente: o dono entra em Configurações > Equipe e acessos,
-    clica no nome da pessoa e digita uma senha nova.
-  - Dono: na tela de entrada, "Recuperar conta do proprietário", com a chave
-    de recuperação anotada no primeiro uso.
+CUIDADO
+  Quem abrir esta planilha consegue entrar no sistema como qualquer pessoa,
+  inclusive o dono. Se a pasta estiver na rede, deixe só o dono com acesso a
+  ela (peça para quem cuida da rede).
+
+As senhas em si não aparecem: o sistema as guarda embaralhadas e nem ele
+consegue ler de volta.

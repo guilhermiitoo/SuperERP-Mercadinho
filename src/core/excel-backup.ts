@@ -101,9 +101,17 @@ export class ExcelBackup {
   }
 }
 
-/** Lista de quem tem acesso, na pasta Logins. Nunca inclui senhas. */
+/** Quem tem acesso e o código de recuperação de cada um. Nunca inclui senhas. */
 export async function saveLogins(s: Service, dir: string) {
   if (!s.setting("business")) return;
   const bytes = usersWorkbook(s);
-  await withTimeout(save(dir, "Logins do sistema", bytes));
+  await withTimeout(
+    (async () => {
+      const file = await save(dir, "Logins do sistema", bytes);
+      // Cópias feitas enquanto a planilha estava aberta têm códigos vencidos.
+      for (const n of await readdir(dir))
+        if (/^Logins do sistema.*\.xlsx$/.test(n) && join(dir, n) !== file)
+          await unlink(join(dir, n)).catch(() => {});
+    })(),
+  );
 }

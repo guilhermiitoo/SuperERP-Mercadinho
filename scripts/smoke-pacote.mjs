@@ -2,6 +2,7 @@
 // numa unidade de rede), configura a loja e confere Backup e Logins na pasta.
 // Uso (Windows): node scripts/smoke-pacote.mjs "S:\JN Comercial"
 import { chromium } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -83,7 +84,7 @@ if (await page.getByText("Experimentar demonstração").count())
 await page.getByLabel("Seu login").fill("dono");
 await page.getByLabel("Senha", { exact: true }).fill("teste-local-123");
 await page.getByRole("button", { name: "Criar meu estabelecimento" }).click();
-await page.getByLabel("Guardei a chave em local seguro.").check();
+await page.getByLabel("Guardei o código em local seguro.").check();
 await page.getByRole("button", { name: "Começar a usar" }).click();
 await page.getByRole("button", { name: "Produtos", exact: true }).click();
 await page.getByRole("button", { name: "Novo produto" }).click();
@@ -108,9 +109,22 @@ console.log(
   )[0],
 );
 
+// Esqueceu a senha: o código está na planilha da pasta Logins.
+const sheet = unzipSync(
+  readFileSync(join(root, "Logins", "Logins do sistema.xlsx")),
+);
+const code = /[2-9A-Z]{4}(-[2-9A-Z]{4}){3}/.exec(
+  strFromU8(sheet["xl/worksheets/sheet1.xml"]),
+)[0];
 app = await open();
+await app.page.getByRole("button", { name: "Esqueci a senha" }).click();
+await app.page.getByLabel("Código de recuperação").fill(code);
+await app.page.getByLabel("Nova senha").fill("outra-senha-456");
+await app.page.getByRole("button", { name: "Redefinir senha" }).click();
+await app.page.getByLabel("Guardei o código em local seguro.").check();
+await app.page.getByRole("button", { name: "Voltar para entrar" }).click();
 await app.page.getByLabel("Seu login").fill("dono");
-await app.page.getByLabel("Senha", { exact: true }).fill("teste-local-123");
+await app.page.getByLabel("Senha", { exact: true }).fill("outra-senha-456");
 await app.page.getByRole("button", { name: "Entrar" }).click();
 await app.page.getByRole("heading", { name: "Vamos vender?" }).waitFor();
 if (await app.page.locator(".alert.warning", { hasText: "backup" }).count())

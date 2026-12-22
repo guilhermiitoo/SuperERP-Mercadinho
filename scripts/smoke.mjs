@@ -31,7 +31,7 @@ try {
   await page.getByLabel("Seu login").fill("proprietario");
   await page.getByLabel("Senha", { exact: true }).fill("teste-local-123");
   await page.getByRole("button", { name: "Criar meu estabelecimento" }).click();
-  await page.getByLabel("Guardei a chave em local seguro.").check();
+  await page.getByLabel("Guardei o código em local seguro.").check();
   await page.getByRole("button", { name: "Começar a usar" }).click();
   await expect(
     page.getByRole("heading", { name: "Vamos vender?" }),

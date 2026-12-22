@@ -17,6 +17,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { openDatabase } from "../src/core/database";
 import { Service } from "../src/core/service";
 import { Backups } from "../src/core/backups";
+import { hash } from "../src/core/passwords";
 import { ExcelBackup, saveLogins } from "../src/core/excel-backup";
 import { receiptHTML } from "../src/core/receipts";
 import { seedTestData } from "../src/web/seed";
@@ -205,6 +206,63 @@ test("pasta Logins lista quem tem acesso, sem senhas", async () => {
       "SELECT password FROM users WHERE login='ana'",
     );
     assert.ok(!xml.includes("segredo-da-ana") && !xml.includes(password));
+
+    // O código da planilha troca a senha só daquela pessoa e vale uma vez.
+    const id = f.s.get("SELECT id FROM users WHERE login='ana'").id;
+    const code = f.s.recoveryCodes()[id];
+    assert.match(code, /^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/);
+    assert.ok(xml.includes(code));
+    assert.ok(!JSON.stringify(f.s.snapshot()).includes(code));
+    f.s.call("logout", {});
+    const typed = code.toLowerCase().replace(/-/g, " ");
+    const r = f.s.call("recover", { key: typed, password: "nova-da-ana" });
+    assert.equal(r.login, "ana");
+    assert.throws(
+      () => f.s.call("recover", { key: code, password: "outra-senha" }),
+      /inválidas/,
+    );
+    assert.throws(
+      () => f.s.call("recover", { key: "", password: "outra-senha" }),
+      /inválidas/,
+    );
+    const ana = f.s.call("login", { login: "ana", password: "nova-da-ana" });
+    assert.equal(ana.role, "operator");
+    writeFileSync(
+      join(f.dir, "Logins", "Logins do sistema (10-00-00).xlsx"),
+      "",
+    );
+    await saveLogins(f.s, join(f.dir, "Logins"));
+    assert.deepEqual(readdirSync(join(f.dir, "Logins")), [
+      "Logins do sistema.xlsx",
+    ]);
+    assert.ok(
+      sheet(join(f.dir, "Logins", "Logins do sistema.xlsx"), 1).includes(
+        r.recovery,
+      ),
+    );
+  } finally {
+    f.clean();
+  }
+});
+
+test("instalação antiga: ganha códigos sem ninguém entrar e a chave antiga ainda vale", async () => {
+  const f = await shop();
+  try {
+    f.s.call("logout", {});
+    f.s.run("DELETE FROM settings WHERE key='recoveryCodes'");
+    f.s.set("recovery", hash("chave-antiga"));
+    await saveLogins(f.s, join(f.dir, "Logins"));
+    const [code] = Object.values(f.s.recoveryCodes());
+    assert.ok(
+      sheet(join(f.dir, "Logins", "Logins do sistema.xlsx"), 1).includes(code),
+    );
+    const old = { key: "chave-antiga", password: "senha-nova-1" };
+    assert.equal(f.s.call("recover", old).login, "dono");
+    assert.throws(() => f.s.call("recover", old), /inválidas/);
+    assert.throws(
+      () => f.s.call("recover", { key: code, password: "senha-nova-2" }),
+      /inválidas/,
+    );
   } finally {
     f.clean();
   }
