@@ -58,11 +58,15 @@ try {
   await expect
     .poll(() => list("Logins"), { timeout: 20_000 })
     .toEqual(["Logins do sistema.xlsx"]);
-  expect(list("Backup", "Estoque")[0]).toMatch(/^Estoque .*\.xlsx$/);
-  expect(list("Backup", "Vendas")[0]).toMatch(/^Vendas .*\.xlsx$/);
-  await expect
-    .poll(() => list("Backup", "Banco de dados")[0] ?? "", { timeout: 20_000 })
-    .toMatch(/\.sqlite$/);
+  // Os backups vêm logo depois da planilha de logins.
+  for (const [dir, name] of [
+    ["Estoque", /^Estoque .*\.xlsx$/],
+    ["Vendas", /^Vendas .*\.xlsx$/],
+    ["Banco de dados", /\.sqlite$/],
+  ])
+    await expect
+      .poll(() => list("Backup", dir)[0] ?? "", { timeout: 20_000 })
+      .toMatch(name);
 
   // Login novo no mesmo estoque: o dono autoriza com a senha dele.
   page = await app.firstWindow();
