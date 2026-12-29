@@ -130,7 +130,10 @@ try {
 
   // ---- 2) Demonstração com dados de teste ----
   app = await launch(demoDir, ["--demo"]);
-  page = await app.firstWindow();
+  // Cria um mês de vendas antes de abrir a janela: demora em disco lento.
+  const started = Date.now();
+  page = await app.firstWindow({ timeout: 120_000 });
+  console.log(`Demonstração criada em ${Date.now() - started} ms`);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.getByLabel("Seu login").fill("dono", { timeout: 60_000 });
   await page.getByLabel("Senha", { exact: true }).fill("mercado123");
