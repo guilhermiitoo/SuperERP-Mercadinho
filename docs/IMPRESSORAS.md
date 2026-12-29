@@ -8,4 +8,8 @@ Também há fechamento e devolução. Prévia funciona sem impressora; PDF usa o
 
 Falha no spooler não desfaz a venda e não repete pagamento. O log distingue envio aceito e falha; aceitação pelo spooler não comprova saída do papel. PDF salvo é diferente de impressão física. Cancelar um diálogo não conclui impressão.
 
-Não há comandos arbitrários ESC/POS, corte automático, abertura de gaveta ou comunicação com balança. Esses recursos dependem de modelo e compatibilidade ainda não informados. Nenhuma impressora física foi testada nesta entrega.
+## Impressão direta
+
+`src/electron/direct-print.ts` fotografa o comprovante a 203 dpi e envia como imagem ESC/POS (`GS v 0`) com corte (`GS V 66`), sem driver: por TCP na porta 9100 ou pelo dispositivo `usbprint` do Windows. Testada com uma impressora simulada na rede; a Elgin i8 física e o caminho USB ainda não foram homologados.
+
+Não há abertura de gaveta ou comunicação com balança. Esses recursos dependem de modelo e compatibilidade ainda não informados. Nenhuma impressora física foi testada nesta entrega.

@@ -1,5 +1,12 @@
 import { _electron as electron, expect } from "@playwright/test";
-import { mkdtempSync, mkdirSync, rmSync, readdirSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:net";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -170,6 +177,40 @@ try {
     path: "test-results/configuracoes.png",
     fullPage: true,
   });
+  // Impressão direta: uma impressora de mentira recebe o cupom pela rede.
+  const jobs = [];
+  const printer = createServer((s) => {
+    const parts = [];
+    s.on("data", (d) => parts.push(d));
+    s.on("end", () => jobs.push(Buffer.concat(parts)));
+  });
+  await new Promise((r) => printer.listen(0, "127.0.0.1", r));
+  await page
+    .getByLabel("Como a impressora está ligada")
+    .selectOption("network");
+  await page
+    .getByLabel("IP da impressora")
+    .fill(`127.0.0.1:${printer.address().port}`);
+  await page.getByRole("button", { name: "Salvar impressão" }).click();
+  await expect(
+    page.getByText("Configurações salvas.", { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/impressao-direta.png" });
+  const checkJob = async (count) => {
+    await expect.poll(() => jobs.length, { timeout: 20_000 }).toBe(count);
+    const job = jobs[count - 1];
+    writeFileSync(`test-results/cupom-${count}.bin`, job);
+    if (
+      job.subarray(0, 2).toString("hex") !== "1b40" ||
+      job.subarray(-4).toString("hex") !== "1d564200"
+    )
+      throw Error("Cupom sem início ou sem corte.");
+    if (job.filter((b) => b).length < 2000) throw Error("Cupom em branco.");
+  };
+  await page.getByRole("button", { name: "Prévia / teste" }).click();
+  await page.getByRole("button", { name: "Imprimir", exact: true }).click();
+  await checkJob(1);
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await page.getByRole("button", { name: "Caixa", exact: true }).click();
 
   const scan = page.getByLabel("Pesquisar produto ou ler código");
@@ -191,6 +232,9 @@ try {
     page.frameLocator("iframe").getByText("Obrigado, volte sempre!"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/comprovante.png" });
+  await page.getByRole("button", { name: "Imprimir", exact: true }).click();
+  await checkJob(2);
+  printer.close();
   await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await page.getByRole("button", { name: "Produtos", exact: true }).click();
   await page.screenshot({ path: "test-results/produtos.png" });
@@ -235,7 +279,7 @@ try {
       "Sem cópia automática ao fechar o programa: " + copies().join(", "),
     );
   console.log(
-    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, daily Excel, product photo, receipt editor, new login, separate stock, isolated preload.",
+    "Electron smoke passed: setup, demo data, scan, payment, receipt, catalog, blind close, automatic backups, daily Excel, product photo, receipt editor, direct printing, new login, separate stock, isolated preload.",
   );
 } finally {
   if (app) await app.close();

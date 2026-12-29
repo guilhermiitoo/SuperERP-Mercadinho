@@ -264,6 +264,8 @@ async function dispatch(command: Command, p: any): Promise<any> {
     service.require();
     return [];
   }
+  if (command === "findPrinters")
+    throw Error("A impressão direta só existe no programa instalado.");
   if (command === "receipt") {
     service.require();
     const copy = !!service.get(

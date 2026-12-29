@@ -36,6 +36,8 @@ export function Settings({
 }) {
   const [cfg, setCfg] = useState<BusinessSettings>(data.settings),
     [printers, setPrinters] = useState<any[]>([]),
+    [found, setFound] = useState<{ address: string; label: string }[]>([]),
+    [searched, setSearched] = useState(false),
     [message, setMessage] = useState(""),
     [user, setUser] = useState<User | "new" | null>(null),
     [test, setTest] = useState(false),
@@ -141,19 +143,108 @@ export function Settings({
           <h2>
             <Printer size={20} /> Impressão
           </h2>
-          <Select
-            label="Impressora instalada"
-            value={cfg.printer}
-            disabled={!owner}
-            onChange={(e) => update("printer", e.target.value)}
-          >
-            <option value="">Selecionar depois / usar PDF</option>
-            {printers.map((p) => (
-              <option key={p.name} value={p.name}>
-                {p.displayName || p.name}
-              </option>
-            ))}
-          </Select>
+          {data.dataFile && (
+            <Select
+              label="Como a impressora está ligada"
+              value={cfg.connection}
+              disabled={!owner}
+              onChange={(e) => {
+                setCfg({
+                  ...cfg,
+                  connection: e.target.value as BusinessSettings["connection"],
+                  address: "",
+                });
+                setFound([]);
+                setSearched(false);
+              }}
+            >
+              <option value="windows">Instalada no Windows (com driver)</option>
+              <option value="network">Direta, por cabo de rede</option>
+              <option value="usb">Direta, por USB</option>
+            </Select>
+          )}
+          {cfg.connection !== "windows" && (
+            <>
+              {cfg.connection === "network" && (
+                <Field
+                  label="IP da impressora"
+                  placeholder="Ex.: 192.168.0.50"
+                  value={cfg.address}
+                  required
+                  disabled={!owner}
+                  onChange={(e) => update("address", e.target.value)}
+                />
+              )}
+              {(cfg.connection === "usb" || found.length > 0) && (
+                <Select
+                  label={
+                    cfg.connection === "usb"
+                      ? "Impressora USB"
+                      : "Encontradas na rede"
+                  }
+                  value={cfg.address}
+                  disabled={!owner}
+                  onChange={(e) => update("address", e.target.value)}
+                >
+                  <option value="">
+                    {cfg.connection === "usb"
+                      ? "Automática (a que estiver ligada)"
+                      : "Escolha"}
+                  </option>
+                  {cfg.address &&
+                    !found.some((f) => f.address === cfg.address) && (
+                      <option value={cfg.address}>Salva</option>
+                    )}
+                  {found.map((f) => (
+                    <option key={f.address} value={f.address}>
+                      {f.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {owner && (
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    disabled={task.busy}
+                    onClick={() =>
+                      task.run(async () => {
+                        const connection = cfg.connection as "network" | "usb";
+                        setFound(
+                          await api.call("findPrinters", { connection }),
+                        );
+                        setSearched(true);
+                      })
+                    }
+                  >
+                    {task.busy ? "Procurando…" : "Procurar impressora"}
+                  </button>
+                </div>
+              )}
+              <p className="muted" role="status">
+                {searched
+                  ? found.length
+                    ? `${found.length} encontrada(s). Escolha, salve e faça um teste.`
+                    : "Nenhuma encontrada. Confira se a impressora está ligada e o cabo."
+                  : "Para impressoras térmicas ESC/POS, como a Elgin i8. Não precisa de driver."}
+              </p>
+            </>
+          )}
+          {cfg.connection === "windows" && (
+            <Select
+              label="Impressora instalada"
+              value={cfg.printer}
+              disabled={!owner}
+              onChange={(e) => update("printer", e.target.value)}
+            >
+              <option value="">Selecionar depois / usar PDF</option>
+              {printers.map((p) => (
+                <option key={p.name} value={p.name}>
+                  {p.displayName || p.name}
+                </option>
+              ))}
+            </Select>
+          )}
           <div className="form-grid">
             <Select
               label="Papel"

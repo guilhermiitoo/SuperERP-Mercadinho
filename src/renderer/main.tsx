@@ -234,7 +234,7 @@ function App() {
           )}
         </main>
         <footer className="statusbar">
-          <span>SuperERP 0.2.1 · {data.settings.timezone}</span>
+          <span>SuperERP 0.3.0 · {data.settings.timezone}</span>
           <span>Pagamentos manuais · Comprovantes não fiscais</span>
         </footer>
       </div>

@@ -4,6 +4,7 @@ import {
   ipcMain,
   dialog,
   session,
+  nativeImage,
   protocol,
   shell,
 } from "electron";
@@ -29,6 +30,13 @@ import { MAIN } from "../shared/stores";
 import { ExcelBackup, saveLogins } from "../core/excel-backup";
 import { schemas, type Command } from "../shared/contracts";
 import type { ReceiptLayout } from "../shared/receipt-layout";
+import {
+  findNetwork,
+  findUsb,
+  receiptBytes,
+  sendNetwork,
+  sendUsb,
+} from "./direct-print";
 import { receiptHTML } from "../core/receipts";
 import { exportCSV } from "../core/csv";
 import { exportRows } from "../core/exports";
@@ -514,6 +522,10 @@ async function dispatch(command: Command, p: any): Promise<any> {
     service.require();
     return window.webContents.getPrintersAsync();
   }
+  if (command === "findPrinters") {
+    service.require("owner");
+    return p.connection === "usb" ? findUsb() : findNetwork();
+  }
   if (command === "receipt") {
     service.require();
     return printReceipt(p);
@@ -613,6 +625,17 @@ async function printReceipt(p: {
       writeFileSync(dest.filePath, data);
       status = "pdf";
       detail = "PDF salvo.";
+    } else if (cfg.connection !== "windows") {
+      const bytes = await receiptBytes(printWindow, cfg, (png) => {
+        const image = nativeImage.createFromBuffer(png);
+        return { ...image.getSize(), data: image.toBitmap() };
+      });
+      await (cfg.connection === "usb" ? sendUsb : sendNetwork)(
+        cfg.address,
+        bytes,
+      );
+      status = "submitted";
+      detail = "Enviado direto à impressora. Verifique a saída do papel.";
     } else {
       const printers = await window.webContents.getPrintersAsync();
       if (!cfg.printer || !printers.some((pr) => pr.name === cfg.printer))

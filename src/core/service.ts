@@ -84,7 +84,7 @@ export class Service {
     return this.user;
   }
   settings(): Settings {
-    return this.setting("business", {
+    const fallback = {
       name: "Meu Mercadinho",
       timezone: "America/Manaus",
       color: BRAND.primary,
@@ -95,7 +95,12 @@ export class Service {
       autoPrint: false,
       logo: BRAND_LOGO,
       retention: 60,
-    });
+    };
+    return {
+      connection: "windows",
+      address: "",
+      ...this.setting("business", fallback),
+    };
   }
   /**
    * Aplica a identidade da JN Comercial uma única vez em instalações que já

@@ -67,6 +67,9 @@ export const settingsSchema = z.object({
   timezone: z.string().min(1).max(80),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   printer: z.string().max(200),
+  // "windows" usa o driver instalado; as outras mandam direto à impressora.
+  connection: z.enum(["windows", "network", "usb"]).default("windows"),
+  address: z.string().trim().max(300).default(""),
   paper: z.enum(["58", "80"]),
   margin: z.number().int().min(0).max(10),
   copies: z.number().int().min(1).max(3),
@@ -180,6 +183,7 @@ export const schemas = {
   useLayout: z.object({ id: z.string().max(80) }),
   restore: z.object({}),
   printers: z.object({}),
+  findPrinters: z.object({ connection: z.enum(["network", "usb"]) }),
   receipt: z.object({
     kind: z.enum(["sale", "cash", "return", "test", "layout"]),
     id: z.string().default(""),

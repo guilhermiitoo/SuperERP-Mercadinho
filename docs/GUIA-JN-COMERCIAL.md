@@ -280,6 +280,23 @@ O filtro **Abaixo do mínimo ou no limite** mostra o que precisa repor.
 | **Modelo do comprovante** | Editor do que sai impresso em cada venda |
 | **Usuários** | Criar, editar e desativar usuários (somente o proprietário) |
 
+### 9.0 Impressão direta (Elgin i8 e outras térmicas)
+
+Use quando a impressora não tem driver para o computador (por exemplo, notebook
+com processador ARM/Snapdragon) ou quando ela imprime símbolos sem parar.
+
+1. Se houver documentos presos na fila da impressora no Windows, cancele todos.
+2. Em **Configurações → Impressão → Como a impressora está ligada**, escolha:
+   - **Direta, por cabo de rede** (recomendado): ligue a impressora no mesmo
+     roteador do computador.
+   - **Direta, por USB**: ligue o cabo e deixe em **Automática**.
+3. Clique em **Procurar impressora** e escolha a que aparecer. Na rede, também dá
+   para digitar o IP.
+4. Clique em **Salvar impressão**, depois em **Prévia / teste → Imprimir**.
+
+O papel é cortado sozinho e o modelo do comprovante sai igual à prévia. Só existe
+no programa instalado, não na versão do navegador.
+
 ### 9.1 Editar o comprovante impresso
 
 **Configurações → Modelo do comprovante** (somente o proprietário).
